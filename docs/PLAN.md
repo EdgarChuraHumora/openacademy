@@ -58,6 +58,8 @@ Marca cada casilla al terminarla y haz commit de este archivo para que el progre
 - [x] Ruleta de ejercicios: 2 juegos de prueba en `features/games/roulette/demoRoulettes.ts`
 - [x] Ranking semanal (XP de todos los juegos) y por juego (`/ranking`, función `leaderboard` en Supabase)
 - [x] Ranking por aula (semanal, `classroom_leaderboard`)
+- [ ] Juegos de estrategia (la matemática decide la jugada)
+  - [x] Cuatro en línea de productos (`/juegos/cuatro-en-linea`, contra la computadora fácil o difícil, o dos jugadores; lógica en `features/games/strategy/productGame.ts`)
 
 ## Fase 4: Instituciones y docentes
 

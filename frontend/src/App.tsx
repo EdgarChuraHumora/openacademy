@@ -28,6 +28,7 @@ const JoinClassroomPage = lazy(() => import('./pages/MyClassroomsPage').then((m)
 const ClassroomPage = lazy(() => import('./pages/ClassroomPage'))
 const AdventurePage = lazy(() => import('./pages/AdventurePage'))
 const BattlePage = lazy(() => import('./pages/BattlePage'))
+const ProductGamePage = lazy(() => import('./pages/ProductGamePage'))
 
 function Lazy({ children }: { children: ReactNode }) {
   return <Suspense fallback={<p className="muted center">Cargando…</p>}>{children}</Suspense>
@@ -41,6 +42,7 @@ export default function App() {
       <Route element={<AppLayout />}>
         <Route path="/" element={<HomePage />} />
         <Route path="/juegos" element={<GamesPage />} />
+        <Route path="/juegos/cuatro-en-linea" element={<Lazy><ProductGamePage /></Lazy>} />
         <Route path="/juegos/:id" element={<Lazy><GamePage /></Lazy>} />
         <Route path="/academia" element={<AcademyPage />} />
         <Route path="/academia/:courseId" element={<Lazy><CoursePage /></Lazy>} />

@@ -80,15 +80,31 @@ export default function GamesPage() {
         ))}
       </div>
 
+      {filter !== 'primaria' && (
+        <>
+          <h2 className="section-title">Juegos de estrategia</h2>
+          <div className="grid">
+            <Link to="/juegos/cuatro-en-linea" className="game-card">
+              <span className="game-card__cover tile--blue">🔢</span>
+              <div className="game-card__body">
+                <span className="badge">Nuevo · secundaria</span>
+                <h3>Cuatro en línea de productos</h3>
+                <p className="muted">Multiplica y haz 4 en línea antes que la computadora o un amigo.</p>
+              </div>
+            </Link>
+          </div>
+        </>
+      )}
+
       {teacherGames.some(show) && (
         <>
           <h2 className="section-title">Creados por docentes</h2>
           <div className="grid">
             {teacherGames.filter(show).map((g) => <GameCard key={g.id} game={g} />)}
           </div>
-          <h2 className="section-title">Juegos de OpenAcademy</h2>
         </>
       )}
+      <h2 className="section-title">Actividades de práctica</h2>
       <div className="grid">
         {games.filter(show).map((g) => <GameCard key={g.id} game={g} />)}
       </div>
