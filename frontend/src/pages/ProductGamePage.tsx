@@ -151,7 +151,11 @@ export default function ProductGamePage() {
     if (base.A === 0) {
       // Primera jugada de la partida: solo se coloca la ficha A
       setClips({ A: to, B: 0 })
-      setMessage(`${names[turn]} puso la ficha A en el ${to}. ${names[turn === 1 ? 2 : 1]}: coloca la ficha B.`)
+      setMessage(
+        opponent === 'pc'
+          ? `Pusiste la ficha A en el ${to}. Ahora la computadora coloca la ficha B.`
+          : `${names[turn]} puso la ficha A en el ${to}. ${names[turn === 1 ? 2 : 1]}: coloca la ficha B.`,
+      )
       setTurn(turn === 1 ? 2 : 1)
       setSelected('B')
       return
