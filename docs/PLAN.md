@@ -58,8 +58,11 @@ Marca cada casilla al terminarla y haz commit de este archivo para que el progre
 - [x] Ruleta de ejercicios: 2 juegos de prueba en `features/games/roulette/demoRoulettes.ts`
 - [x] Ranking semanal (XP de todos los juegos) y por juego (`/ranking`, función `leaderboard` en Supabase)
 - [x] Ranking por aula (semanal, `classroom_leaderboard`)
-- [ ] Juegos de estrategia (la matemática decide la jugada)
+- [x] Juegos de estrategia y acción (la matemática decide la jugada; ideas en `IDEAS_MATERIALES.md`, sección 2)
   - [x] Cuatro en línea de productos (`/juegos/cuatro-en-linea`, contra la computadora fácil o difícil, o dos jugadores; lógica en `features/games/strategy/productGame.ts`)
+  - [x] Reto 24 (`/juegos/reto-24`: 5 retos de fácil a difícil, con deshacer y pista; `make24.ts`)
+  - [x] Carrera de respuestas (`/juegos/carrera-de-respuestas`: 3 carriles, rocas, 20 puertas; tablas, sumas y restas, o enteros; `race.ts`)
+  - [x] Puzle de la incógnita (`/juegos/puzle-incognita`: 12 niveles, estrellas según los movimientos; `unknown.ts`)
 
 ## Fase 4: Instituciones y docentes
 

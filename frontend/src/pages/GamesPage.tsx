@@ -83,7 +83,7 @@ export default function GamesPage() {
 
       {strategyGames.some((g) => filter === 'todos' || g.level === filter) && (
         <>
-          <h2 className="section-title">Juegos de estrategia</h2>
+          <h2 className="section-title">Juegos de estrategia y acción</h2>
           <div className="grid">
             {strategyGames.filter((g) => filter === 'todos' || g.level === filter).map((g) => (
               <Link key={g.id} to={`/juegos/${g.id}`} className="game-card">

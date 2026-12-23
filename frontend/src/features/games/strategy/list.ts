@@ -18,4 +18,28 @@ export const strategyGames: StrategyGame[] = [
     color: 'blue',
     level: 'secundaria',
   },
+  {
+    id: 'reto-24',
+    title: 'Reto 24',
+    description: 'Junta cuatro números con +, −, × y ÷ hasta llegar a 24.',
+    icon: '🎯',
+    color: 'yellow',
+    level: 'secundaria',
+  },
+  {
+    id: 'carrera-de-respuestas',
+    title: 'Carrera de respuestas',
+    description: 'Corre con Opi, esquiva rocas y cruza la puerta con la respuesta correcta.',
+    icon: '🏃',
+    color: 'green',
+    level: 'primaria',
+  },
+  {
+    id: 'puzle-incognita',
+    title: 'Puzle de la incógnita',
+    description: 'Mueve las fichas de la ecuación hasta dejar sola a la x.',
+    icon: '🧩',
+    color: 'pink',
+    level: 'secundaria',
+  },
 ]

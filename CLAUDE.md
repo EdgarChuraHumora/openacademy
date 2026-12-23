@@ -17,7 +17,7 @@ Plataforma web de matemáticas, **para computadora y celular** (diseño responsi
 
 | Módulo | Inspiración | Público | Estado |
 |---|---|---|---|
-| **Juegos** | Educaplay, Wordwall | Primaria y secundaria | 7 plantillas con datos de prueba (quiz, emparejar, ordenar, V o F, clasificar, dominó, ruleta) |
+| **Juegos** | Educaplay, Wordwall | Primaria y secundaria | 4 juegos de estrategia y acción, y 7 plantillas con datos de prueba (quiz, emparejar, ordenar, V o F, clasificar, dominó, ruleta) |
 | **Academia** | Academias pre-u (tipo "Cachimbo") | Secundaria (principal) y pre-universitario | Álgebra: unidades 1 a 3 (12 clases + 3 repasos); videos pendientes |
 | **Aventura** | Hero Wars (single player) | Primaria y secundaria | 4 héroes, mapa de 9 etapas, combate por turnos con ejercicios al azar, monedas y tienda de mejoras (React; avance en la cuenta, o en el navegador sin sesión) |
 
@@ -53,7 +53,7 @@ docs/SEGURIDAD.md          qué protege la app y qué falta cuidar
 supabase/migrations/       SQL de las tablas (con Row Level Security); se pegan en el SQL Editor de Supabase
 .github/dependabot.yml     avisos mensuales de librerías
 frontend/
-  public/                  favicon.svg, pwa-192x192.png, pwa-512x512.png (mascota Opi)
+  public/                  favicon.svg, pwa-192x192.png, pwa-512x512.png, opi.svg (mascota Opi sin fondo)
   src/
     App.tsx                rutas (GamePage se carga aparte porque usa KaTeX)
     main.tsx
@@ -69,7 +69,7 @@ frontend/
     features/games/classify/   types.ts, demoClassify.ts (plantilla Clasificar)
     features/games/domino/     types.ts, demoDominoes.ts (plantilla Dominó)
     features/games/roulette/   types.ts, demoRoulettes.ts, Wheel.tsx (plantilla Ruleta)
-    features/games/strategy/   list.ts (lista de juegos de estrategia, con pantalla propia; salen en Juegos, ranking y aulas), productGame.ts (lógica de Cuatro en línea de productos)
+    features/games/strategy/   list.ts (lista de juegos de estrategia, con pantalla propia; salen en Juegos, ranking y aulas), productGame.ts, make24.ts, race.ts y unknown.ts (lógica de cada juego, sin React)
     features/academy/      types.ts, courses.ts (Curso → Unidad → Clase, contenido de prueba), algebraUnit2.ts, algebraUnit3.ts
     features/teacher/      editorShared.tsx (partes comunes) y un editor por plantilla (Quiz, Match, TrueFalse, Order, Classify, Domino, Roulette)
     features/lab/          balance/ (balanza de ecuaciones), fractions/ (tiras), geoboard/ (geoplano)
@@ -87,7 +87,7 @@ frontend/
                            TeacherPage (panel docente) y GameEditorPage (elige el editor según el tipo), AdminPage (roles),
                            TeacherClassroomsPage y TeacherClassroomPage (aulas del docente), MyClassroomsPage y ClassroomPage (aulas del alumno),
                            AdventurePage (mapa y héroes) y BattlePage (combate),
-                           ProductGamePage (Cuatro en línea de productos)
+                           ProductGamePage (Cuatro en línea), Make24Page (Reto 24), RacePage (Carrera de respuestas), UnknownPuzzlePage (Puzle de la incógnita)
   vercel.json              rewrite para que funcionen las rutas de React Router
   vite.config.ts           manifest PWA (nombre, colores, iconos)
 backend/

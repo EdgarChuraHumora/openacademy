@@ -69,6 +69,14 @@ Ideas de materiales que encajan como plantillas del módulo Juegos (el docente s
 - **Ruleta de preguntas:** girar y responder.
 - **Tienda:** resolver compras con descuentos e IGV para ganar monedas (encaja con la economía del modo Aventura).
 
+### Juegos con pantalla propia (ideas de Claude Duet, 21/12/2026)
+
+Criterio de Edgar: que se sientan como juego, es decir, que se gane calculando y pensando, no contestando un cuestionario con adornos.
+
+- **Hechos:** Cuatro en línea de productos, Reto 24, Carrera de respuestas y Puzle de la incógnita (`features/games/strategy/`).
+- **Descartados por parecer cuestionarios con adornos** (se podrían repensar): reto contrarreloj por unidad, Mercado de Puno (puesto de feria con porcentajes y descuentos), escape room matemático, duelos en tiempo real entre dos estudiantes y detective de datos.
+- **Pendiente de organizar:** filtro de juegos por tema (Aritmética, Álgebra, Geometría y Estadística).
+
 ---
 
 ## 3. Recursos externos gratuitos
