@@ -8,7 +8,7 @@ import { heroUpgrades, isHeroUnlocked, isStageUnlocked, type AdventureSave } fro
 import { useAdventure } from '../features/adventure/useAdventure'
 import { celebrate } from '../lib/confetti'
 import { useRecordGame } from '../lib/results'
-import { buzz, play, useMusic } from '../lib/sound'
+import { buzz, play, setMusicRate, useMusic } from '../lib/sound'
 
 const letters = ['A', 'B', 'C', 'D']
 const SECONDS = 20 // tiempo para responder cada ejercicio
@@ -65,7 +65,12 @@ function Battle({ stage, hero, initialSave, onWin, onRestart }: BattleProps) {
   const hp = useRef({ hero: stats.hp, enemy: stage.enemy.hp })
   const score = useRef({ correct: 0, answered: 0 })
   const done = useRef(false)
-  useMusic(phase === 'question' || phase === 'feedback' ? 'batalla' : null)
+  const fighting = phase === 'question' || phase === 'feedback'
+  useMusic(fighting ? 'batalla' : null)
+  // Contra el jefe final la música va más rápida
+  useEffect(() => {
+    if (fighting && stage.boss) setMusicRate(1.15)
+  }, [fighting, stage.boss])
 
   function setLife(heroLife: number, enemyLife: number) {
     hp.current = { hero: heroLife, enemy: enemyLife }

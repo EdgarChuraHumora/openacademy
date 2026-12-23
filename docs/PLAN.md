@@ -56,7 +56,7 @@ Marca cada casilla al terminarla y haz commit de este archivo para que el progre
 - [x] Dominó (cadena circular: cada ficha empieza con el resultado de la anterior): 3 juegos de prueba en `features/games/domino/demoDominoes.ts`
 - [x] Clasificar (tocar el grupo de cada tarjeta, por ejemplo suceso seguro / probable / imposible)
 - [x] Ruleta de ejercicios: 2 juegos de prueba en `features/games/roulette/demoRoulettes.ts`
-- [x] Sonido en todos los juegos y la Aventura: efectos, fanfarria con confeti y música propia generada con código (`lib/sound.ts`), con botones 🎵 y 🔊 en el encabezado
+- [x] Sonido en todos los juegos y la Aventura: efectos, fanfarria con confeti y música propia generada con código (`lib/sound.ts`: huayno-rock en la carrera, metal suave en los combates y un fondo tranquilo en los juegos de pensar), con botones 🎵 y 🔊 en el encabezado
 - [x] Retos en grupo (`/reto`): sala con código de 4 letras, de 2 a 8 jugadores, para cualquier juego (también los de docentes); carrera con rivales en la pista y duelo de Cuatro en línea por turnos. Usa Supabase Realtime (`lib/room.ts`), sin tablas
 - [ ] Que el docente abra un reto para toda un aula (más de 8 jugadores) y vea el podio en la pantalla del salón
 - [x] Ranking semanal (XP de todos los juegos) y por juego (`/ranking`, función `leaderboard` en Supabase)

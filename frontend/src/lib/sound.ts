@@ -51,9 +51,53 @@ let ctx: AudioContext | null = null
 let effectsBus: GainNode
 let musicBus: GainNode
 let limiter: DynamicsCompressorNode
+let effectsAmp: Amp | null // se arma recién al ganar, para no gastar batería
+let musicAmp: Amp
 let noiseBuffer: AudioBuffer
 const EFFECTS_VOLUME = 1.5
-const MUSIC_VOLUME = 0.62
+// La música va por debajo de los efectos, para que se oigan bien los aciertos y los golpes
+const MUSIC_VOLUME = { carrera: 0.42, batalla: 0.4, calma: 0.36 }
+
+// Amplificador de guitarra eléctrica: distorsión y un filtro que imita el parlante.
+// Tres entradas: cuerdas apagadas con la palma, acordes abiertos y la guitarra que lleva la melodía
+interface Amp {
+  mute: GainNode
+  open: GainNode
+  lead: GainNode
+}
+
+function makeAmp(audio: BaseAudioContext, out: AudioNode): Amp {
+  const channel = (drive: number, cut: number, volume: number, oversample: OverSampleType) => {
+    const input = audio.createGain()
+    const shaper = audio.createWaveShaper()
+    const curve = new Float32Array(1024)
+    for (let i = 0; i < curve.length; i++) curve[i] = Math.tanh(drive * ((i / (curve.length - 1)) * 2 - 1))
+    shaper.curve = curve
+    shaper.oversample = oversample
+    const low = audio.createBiquadFilter()
+    low.type = 'highpass'
+    low.frequency.value = 90
+    const cabinet = audio.createBiquadFilter()
+    cabinet.type = 'lowpass'
+    cabinet.frequency.value = cut
+    cabinet.Q.value = 0.9
+    const volumeNode = audio.createGain()
+    volumeNode.gain.value = volume
+    input.connect(shaper).connect(low).connect(cabinet).connect(volumeNode).connect(out)
+    return { input, end: volumeNode }
+  }
+  const mute = channel(7, 1300, 0.34, 'none')
+  const open = channel(6, 3600, 0.2, '2x')
+  const lead = channel(4, 4200, 0.2, '2x')
+  // Eco corto para la melodía
+  const echo = audio.createDelay(1)
+  echo.delayTime.value = 0.24
+  const back = audio.createGain()
+  back.gain.value = 0.28
+  lead.end.connect(echo).connect(back).connect(out)
+  back.connect(echo)
+  return { mute: mute.input, open: open.input, lead: lead.input }
+}
 
 // Conecta las dos salidas (efectos y música) a un limitador para que nunca suene saturado
 export function connect(audio: BaseAudioContext) {
@@ -67,8 +111,10 @@ export function connect(audio: BaseAudioContext) {
   effectsBus.gain.value = EFFECTS_VOLUME
   effectsBus.connect(limiter)
   musicBus = audio.createGain()
-  musicBus.gain.value = MUSIC_VOLUME
+  musicBus.gain.value = MUSIC_VOLUME.carrera
   musicBus.connect(limiter)
+  effectsAmp = null
+  musicAmp = makeAmp(audio, musicBus)
   noiseBuffer = audio.createBuffer(1, audio.sampleRate, audio.sampleRate)
   const data = noiseBuffer.getChannelData(0)
   for (let i = 0; i < data.length; i++) data[i] = Math.random() * 2 - 1
@@ -79,7 +125,7 @@ export function unlock() {
   if (!prefs.effects && !prefs.music) return
   if (!ctx) {
     if (typeof AudioContext === 'undefined') return
-    ctx = new AudioContext()
+    ctx = new AudioContext({ latencyHint: 'balanced' })
     connect(ctx)
   }
   if (ctx.state === 'suspended' && !document.hidden) ctx.resume().catch(() => {})
@@ -102,6 +148,8 @@ interface ToneOptions {
   attack?: number
   bus?: GainNode
   vibrato?: number
+  detune?: number // en centésimas de semitono
+  sustain?: boolean // mantiene el volumen hasta el final, como una guitarra
 }
 
 function tone(audio: BaseAudioContext, freq: number, at: number, dur: number, o: ToneOptions = {}) {
@@ -109,6 +157,7 @@ function tone(audio: BaseAudioContext, freq: number, at: number, dur: number, o:
   const gain = audio.createGain()
   osc.type = o.type ?? 'triangle'
   osc.frequency.setValueAtTime(freq, at)
+  if (o.detune) osc.detune.value = o.detune
   if (o.slide) osc.frequency.exponentialRampToValueAtTime(o.slide, at + dur)
   if (o.vibrato) {
     const lfo = audio.createOscillator()
@@ -122,6 +171,8 @@ function tone(audio: BaseAudioContext, freq: number, at: number, dur: number, o:
   const vol = o.vol ?? 0.3
   gain.gain.setValueAtTime(0.0001, at)
   gain.gain.exponentialRampToValueAtTime(vol, at + (o.attack ?? 0.008))
+  if (o.sustain) gain.gain.setTargetAtTime(vol * 0.45, at + 0.02, dur * 0.5)
+  if (o.sustain) gain.gain.setValueAtTime(vol * 0.5, at + dur * 0.85)
   gain.gain.exponentialRampToValueAtTime(0.0001, at + dur)
   osc.connect(gain).connect(o.bus ?? effectsBus)
   osc.start(at)
@@ -150,6 +201,32 @@ function noise(audio: BaseAudioContext, at: number, dur: number, o: NoiseOptions
   gain.gain.exponentialRampToValueAtTime(0.0001, at + dur)
   src.connect(filter).connect(gain).connect(o.bus ?? effectsBus)
   src.start(at, Math.random() * 0.5, dur + 0.02)
+}
+
+// ---------- Guitarras y batería ----------
+const hz = (midi: number) => 440 * 2 ** ((midi - 69) / 12)
+
+// Acorde de rock: fundamental, quinta y octava
+function power(a: BaseAudioContext, amp: Amp, root: number, t: number, dur: number, muted: boolean) {
+  const bus = muted ? amp.mute : amp.open
+  const o = { type: 'sawtooth' as const, attack: 0.003, bus, sustain: !muted }
+  tone(a, hz(root), t, dur, { ...o, vol: 0.3, detune: -6 })
+  tone(a, hz(root + 7), t, dur, { ...o, vol: 0.24, detune: 5 })
+  if (!muted) tone(a, hz(root + 12), t, dur, { ...o, vol: 0.18, detune: 8 })
+}
+
+const drums = {
+  kick: (a: BaseAudioContext, t: number, vol: number, bus: GainNode) => {
+    tone(a, 150, t, 0.17, { type: 'sine', slide: 46, vol, attack: 0.002, bus })
+    noise(a, t, 0.02, { filter: 'highpass', freq: 2500, vol: vol * 0.35, bus })
+  },
+  snare: (a: BaseAudioContext, t: number, vol: number, bus: GainNode) => {
+    tone(a, 235, t, 0.1, { slide: 165, vol: vol * 0.7, attack: 0.002, bus })
+    noise(a, t, 0.17, { filter: 'highpass', freq: 1500, vol, bus })
+  },
+  hat: (a: BaseAudioContext, t: number, vol: number, bus: GainNode) => noise(a, t, 0.045, { filter: 'highpass', freq: 7500, vol, bus }),
+  crash: (a: BaseAudioContext, t: number, vol: number, bus: GainNode) => noise(a, t, 0.9, { filter: 'highpass', freq: 4500, vol, bus }),
+  tom: (a: BaseAudioContext, t: number, freq: number, vol: number, bus: GainNode) => tone(a, freq, t, 0.2, { type: 'sine', slide: freq * 0.55, vol, attack: 0.002, bus }),
 }
 
 // ---------- Efectos ----------
@@ -220,17 +297,20 @@ export const effects = {
   },
   // Finales
   win: (a: BaseAudioContext, t: number) => {
-    // Fanfarria: sol–do–mi–sol… mi–sol, con acorde final y aplausos
-    const lead: [number, number, number][] = [[392, 0, 0.14], [523, 0.13, 0.14], [659, 0.26, 0.14], [784, 0.39, 0.3], [659, 0.65, 0.16], [784, 0.8, 0.9]]
-    for (const [f, d, len] of lead) {
-      tone(a, f, t + d, len, { type: 'square', vol: 0.11 })
-      tone(a, f / 2, t + d, len, { vol: 0.16 })
+    // Remate de rock: tres golpes, la guitarra sube y un acorde final con aplausos
+    const amp = (effectsAmp ??= makeAmp(a, effectsBus))
+    for (const [root, d, len] of [[43, 0, 0.13], [43, 0.15, 0.13], [45, 0.3, 0.2], [47, 0.52, 0.2], [48, 0.76, 1.5]]) {
+      power(a, amp, root, t + d, len, false)
+      drums.kick(a, t + d, 0.34, effectsBus)
+      drums.snare(a, t + d, 0.13, effectsBus)
     }
-    for (const f of [262, 330, 392, 523, 1047]) tone(a, f, t + 0.8, 1.1, { vol: 0.09 })
-    tone(a, 65, t + 0.8, 0.5, { type: 'sine', slide: 45, vol: 0.6 })
+    for (const [note, d, len] of [[67, 0, 0.13], [67, 0.15, 0.13], [72, 0.3, 0.2], [74, 0.52, 0.2], [76, 0.76, 0.3], [79, 1.06, 1.1]]) {
+      tone(a, hz(note), t + d, len, { type: 'sawtooth', vol: 0.3, bus: amp.lead, sustain: true, vibrato: len > 1 ? 0.012 : 0 })
+    }
+    drums.crash(a, t + 0.76, 0.16, effectsBus)
     for (let i = 0; i < 70; i++) {
-      const at = 0.7 + Math.random() * 1.9
-      noise(a, t + at, 0.035, { freq: 1000 + Math.random() * 1500, q: 1.1, vol: 0.3 * (1 - (at - 0.7) / 2.2) })
+      const at = 0.8 + Math.random() * 1.9
+      noise(a, t + at, 0.035, { freq: 1000 + Math.random() * 1500, q: 1.1, vol: 0.26 * (1 - (at - 0.8) / 2.2) })
     }
   },
   lose: (a: BaseAudioContext, t: number) => {
@@ -265,10 +345,11 @@ interface Song {
   bpm: number
   bars: number[][] // acorde de cada compás (8 semicorcheas), de grave a agudo
   lead: Note[]
-  style: 'huayno' | 'calma' | 'batalla'
+  style: 'huaynorock' | 'metal' | 'suave'
 }
 
-// La carrera va en ritmo de huayno (un golpe largo y dos cortos) y escala pentatónica
+// La carrera es un huayno-rock: el ritmo del huayno (un golpe largo y dos cortos) es el mismo
+// "galope" de las guitarras del rock, y la escala pentatónica es común a los dos
 const huaynoA: Note[] = [
   [76, 2], [79, 2], [81, 2], [79, 1], [76, 1],
   [74, 2], [76, 1], [74, 1], [72, 2], [69, 2],
@@ -290,15 +371,15 @@ const D = [38, 57, 62, 66]
 
 export const songs: Record<'carrera' | 'calma' | 'batalla', Song> = {
   carrera: {
-    bpm: 112,
-    style: 'huayno',
+    bpm: 124,
+    style: 'huaynorock',
     bars: [AM, C, C, AM, AM, C, C, AM, F, G, C, AM, F, G, C, AM, AM, G, F, G],
-    // Al final, cuatro compases sin melodía para que respire
+    // Los últimos cuatro compases son solo charango y bombo; después vuelve la banda completa
     lead: [...huaynoA, ...huaynoA, ...huaynoB, ...huaynoB, [0, 32]],
   },
   calma: {
-    bpm: 76,
-    style: 'calma',
+    bpm: 88,
+    style: 'suave',
     bars: [C, G, AM, F, C, EM, F, G],
     lead: [
       [0, 4], [79, 4], [74, 6], [0, 2], [72, 4], [76, 4], [69, 6], [0, 2],
@@ -306,8 +387,8 @@ export const songs: Record<'carrera' | 'calma' | 'batalla', Song> = {
     ],
   },
   batalla: {
-    bpm: 132,
-    style: 'batalla',
+    bpm: 138,
+    style: 'metal',
     bars: [EM, EM, C, D, EM, EM, C, D, AM, AM, C, D],
     lead: [
       [76, 3], [79, 1], [78, 2], [76, 2], [71, 6], [0, 2], [72, 3], [76, 1], [74, 2], [72, 2], [74, 4], [78, 4],
@@ -318,33 +399,55 @@ export const songs: Record<'carrera' | 'calma' | 'batalla', Song> = {
 }
 export type SongName = keyof typeof songs
 
-const hz = (midi: number) => 440 * 2 ** ((midi - 69) / 12)
+// Banda de rock: guitarras al galope, bajo y batería. "heavy" es la versión metalera de los combates
+function rockBand(a: BaseAudioContext, bar: number, s: number, root: number, t: number, len: number, heavy: boolean) {
+  const bus = musicBus
+  const strum = bar % 4 === 3 // cada cuatro compases, acordes abiertos en vez de galope
+  if (strum) {
+    if (s === 0 || s === 3 || s === 6) power(a, musicAmp, root, t, len * (s === 6 ? 1.9 : 2.8), false)
+  } else if (s === 0) power(a, musicAmp, root, t, len * 1.9, false)
+  else if (s !== 1 && s !== 5) power(a, musicAmp, root, t, len * 0.8, true)
+  if (s % 2 === 0) tone(a, hz(root), t, len * 1.8, { vol: 0.4, bus })
+
+  const fill = bar % 8 === 7 && s >= 4 // redoble al cerrar cada vuelta
+  if (heavy ? s % 2 === 0 || s === 3 || s === 7 : s === 0 || s === (bar % 2 ? 2 : 6) || s === 3) drums.kick(a, t, 0.6, bus)
+  if (fill) drums.tom(a, t, [250, 210, 170, 130][s - 4], 0.5, bus)
+  if (s === 4 || (fill && s === 7)) drums.snare(a, t, 0.4, bus)
+  if (s % 2 === 0) drums.hat(a, t, s % 4 === 0 ? 0.13 : 0.09, bus)
+  if (s === 0 && bar % 4 === 0) drums.crash(a, t, 0.16, bus)
+}
 
 // Toca un paso (una semicorchea) de la canción; "len" es lo que dura ese paso
 export function playStep(a: BaseAudioContext, song: Song, step: number, t: number, len: number) {
   const bus = musicBus
-  const bar = song.bars[Math.floor(step / 8) % song.bars.length]
-  const beat = step % 4 // posición dentro del tiempo
-  const [bass, ...chord] = bar
+  const barIndex = Math.floor(step / 8) % song.bars.length
+  const s = step % 8
+  const [bass, ...chord] = song.bars[barIndex]
+  // En la carrera, el final de cada vuelta es un respiro de huayno puro
+  const breather = song.style === 'huaynorock' && barIndex >= song.bars.length - 4
 
-  if (song.style === 'huayno') {
-    if (beat === 0) {
-      tone(a, hz(step % 8 === 0 ? bass : bass + 7), t, len * 1.8, { vol: 0.5, bus })
-      tone(a, 95, t, 0.16, { type: 'sine', slide: 48, vol: 0.55, bus }) // bombo
+  if (breather) {
+    if (s % 4 === 0) {
+      tone(a, hz(s === 0 ? bass : bass + 7), t, len * 1.8, { vol: 0.5, bus })
+      drums.kick(a, t, 0.55, bus) // bombo
     }
-    // Rasgueo tipo charango: largo, corto-corto
-    if (beat === 0 || beat === 2 || beat === 3) chord.forEach((n, i) => tone(a, hz(n + 12), t + i * 0.008, len * 1.1, { type: 'sawtooth', vol: beat === 0 ? 0.05 : 0.075, attack: 0.003, bus }))
-    if (beat >= 2) noise(a, t, 0.04, { filter: 'highpass', freq: 6000, vol: 0.09, bus }) // chajchas
-  } else if (song.style === 'calma') {
-    if (step % 8 === 0) tone(a, hz(bass), t, len * 7.5, { type: 'sine', vol: 0.32, attack: 0.05, bus })
-    if (step % 2 === 0) tone(a, hz(chord[(step / 2) % 3] + 12), t, len * 3, { type: 'sine', vol: 0.15, attack: 0.02, bus })
-  } else {
-    if (step % 2 === 0) tone(a, hz(bass + (step % 8 === 6 ? 12 : 0)), t, len * 1.6, { type: 'sawtooth', vol: 0.18, bus })
-    if (step % 8 === 0 || step % 8 === 5) tone(a, 120, t, 0.18, { type: 'sine', slide: 45, vol: 0.6, bus })
-    if (step % 8 === 4) noise(a, t, 0.13, { filter: 'highpass', freq: 1800, vol: 0.2, bus })
-    if (step % 2 === 1) noise(a, t, 0.03, { filter: 'highpass', freq: 7000, vol: 0.07, bus })
-    if (step % 8 === 0) chord.forEach((n) => tone(a, hz(n), t, len * 7, { vol: 0.06, attack: 0.04, bus }))
-  }
+    // Rasgueo de charango: largo, corto-corto
+    if (s % 4 !== 1) chord.forEach((n, i) => tone(a, hz(n + 12), t + i * 0.008, len * 1.2, { type: 'sawtooth', vol: s % 4 === 0 ? 0.08 : 0.11, attack: 0.003, bus }))
+    if (s % 4 >= 2) drums.hat(a, t, 0.12, bus) // chajchas
+    if (barIndex === song.bars.length - 1 && s >= 4) drums.snare(a, t, 0.16 + 0.07 * (s - 4), bus) // y vuelve la banda
+  } else if (song.style === 'suave') {
+    // Guitarra limpia, bajo y una batería bajita, para poder pensar
+    if (s === 0 || s === 5) tone(a, hz(bass), t, len * (s === 0 ? 4.5 : 2.5), { vol: 0.42, attack: 0.01, bus })
+    const pick = [0, 2, 3, 5, 6].indexOf(s)
+    if (pick >= 0) {
+      const note = hz(chord[[0, 1, 2, 1, 2][pick]] + 12)
+      tone(a, note, t, len * 4, { vol: 0.17, attack: 0.004, bus })
+      tone(a, note, t, len * 2, { type: 'sawtooth', vol: 0.02, attack: 0.004, bus })
+    }
+    if (s === 0 || (s === 6 && barIndex % 2 === 1)) drums.kick(a, t, 0.36, bus)
+    if (s === 4) drums.snare(a, t, 0.09, bus)
+    if (s % 2 === 0) drums.hat(a, t, s % 4 === 0 ? 0.05 : 0.035, bus)
+  } else rockBand(a, barIndex, s, bass, t, len, song.style === 'metal')
 
   // Melodía: suena la nota que empieza justo en este paso
   let at = 0
@@ -353,12 +456,13 @@ export function playStep(a: BaseAudioContext, song: Song, step: number, t: numbe
   for (const [note, d] of song.lead) {
     if (at === pos && note > 0) {
       const dur = d * len * 0.95
-      if (song.style === 'huayno') {
-        // Como una quena: sonido suave, con vibrato y un poco de aire
-        tone(a, hz(note), t, dur, { vol: 0.36, attack: 0.02, vibrato: d > 2 ? 0.012 : 0, bus })
-        noise(a, t, Math.min(0.08, dur), { freq: hz(note) * 2, q: 6, vol: 0.09, bus })
-      } else if (song.style === 'calma') tone(a, hz(note), t, dur * 1.3, { type: 'sine', vol: 0.18, attack: 0.03, bus })
-      else tone(a, hz(note), t, dur, { type: 'square', vol: 0.09, attack: 0.01, bus })
+      if (song.style === 'suave') tone(a, hz(note), t, dur * 1.3, { type: 'sine', vol: 0.2, attack: 0.02, vibrato: d > 3 ? 0.006 : 0, bus })
+      else {
+        // Guitarra solista: dos cuerdas apenas desafinadas, con vibrato en las notas largas
+        const o = { type: 'sawtooth' as const, attack: 0.005, sustain: true, vibrato: d > 2 ? 0.014 : 0, bus: musicAmp.lead }
+        tone(a, hz(note), t, dur, { ...o, vol: 0.32, detune: -5 })
+        tone(a, hz(note), t, dur, { ...o, vol: 0.2, detune: 7 })
+      }
     }
     at += d
     if (at > pos) break
@@ -396,8 +500,9 @@ function updateMusic() {
     const old = musicBus
     old.gain.setTargetAtTime(0, ctx.currentTime, 0.04)
     const fresh = ctx.createGain()
-    fresh.gain.value = target === 'calma' ? MUSIC_VOLUME * 0.55 : MUSIC_VOLUME // la calma va de fondo
+    fresh.gain.value = target ? MUSIC_VOLUME[target] : 0
     fresh.connect(limiter)
+    musicAmp = makeAmp(ctx, fresh)
     musicBus = fresh
     window.setTimeout(() => old.disconnect(), 400)
   }
