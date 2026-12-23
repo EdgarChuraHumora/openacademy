@@ -2,9 +2,10 @@ import { useState } from 'react'
 import { Link } from 'react-router-dom'
 import Mascot from '../components/brand/Mascot'
 import MathText from '../components/MathText'
-import { XP_PER_ORDER, type OnFinish } from '../features/games/catalog'
+import { XP_PER_ORDER, type OnFinish, type OnProgress } from '../features/games/catalog'
 import type { OrderGame, OrderProblem } from '../features/games/order/types'
 import { shuffle } from '../features/games/shuffle'
+import { play } from '../lib/sound'
 
 // Mezcla los pasos asegurando que no queden ya en el orden correcto
 function mixed(n: number) {
@@ -13,7 +14,7 @@ function mixed(n: number) {
   return order
 }
 
-export default function OrderPage({ game, onFinish }: { game: OrderGame; onFinish?: OnFinish }) {
+export default function OrderPage({ game, onFinish, onProgress }: { game: OrderGame; onFinish?: OnFinish; onProgress?: OnProgress }) {
   const total = game.problems.length
   const [index, setIndex] = useState(0)
   const [xp, setXp] = useState(0)
@@ -25,6 +26,7 @@ export default function OrderPage({ game, onFinish }: { game: OrderGame; onFinis
     const newFirst = firstTry + (onFirstTry ? 1 : 0)
     setXp(newXp)
     setFirstTry(newFirst)
+    onProgress?.(newFirst, index + 1, total)
     if (index + 1 < total) setIndex(index + 1)
     else {
       setFinished(true)
@@ -102,6 +104,7 @@ function ProblemView({ problem, isLast, onNext }: ProblemViewProps) {
   function place(id: number) {
     const k = slots.indexOf(null)
     if (k === -1) return
+    play('place')
     setSlots(slots.map((s, i) => (i === k ? id : s)))
     setWrong(wrong.filter((w) => w !== id))
     setNote('')
@@ -117,6 +120,7 @@ function ProblemView({ problem, isLast, onNext }: ProblemViewProps) {
     setTries(tries + 1)
     const ok = slots.map((id, k) => id === k)
     setLocked(ok)
+    play(ok.every(Boolean) ? 'ok' : 'wrong', tries === 0 ? 4 : 0)
     if (ok.every(Boolean)) return
     setWrong(slots.filter((id, k) => id !== null && id !== k) as number[])
     setSlots(slots.map((id, k) => (id === k ? id : null)))

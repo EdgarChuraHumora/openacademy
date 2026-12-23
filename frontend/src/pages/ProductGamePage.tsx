@@ -17,7 +17,9 @@ import {
   type Move,
   type Player,
 } from '../features/games/strategy/productGame'
+import { celebrate } from '../lib/confetti'
 import { useRecordGame } from '../lib/results'
+import { play, useMusic } from '../lib/sound'
 
 export const PRODUCT_GAME_ID = 'cuatro-en-linea'
 
@@ -60,6 +62,7 @@ export default function ProductGamePage() {
   const firstMove = clips.A === 0 // nadie ha puesto la ficha A todavía
 
   useEffect(() => () => clearTimeout(timer.current), [])
+  useMusic(phase === 'playing' ? 'calma' : null)
 
   function start(first: Player = starter) {
     clearTimeout(timer.current)
@@ -81,6 +84,7 @@ export default function ProductGamePage() {
   // Termina la partida y guarda el resultado (solo contra la computadora)
   function finish(result: Player | 0, finalStats: Stats) {
     setWinner(result)
+    celebrate(opponent === 'friend' || result === 1)
     setPhase('over')
     setStarter((s) => (s === 1 ? 2 : 1)) // la próxima partida empieza el otro
     if (opponent !== 'pc' || finalStats.marks === 0) return
@@ -94,6 +98,7 @@ export default function ProductGamePage() {
     const nextBoard = [...board]
     const cell = cellOf(move.product)
     nextBoard[cell] = player
+    play(player === 2 && opponent === 'pc' ? 'place' : misses === 0 ? 'ok' : 'place')
     setBoard(nextBoard)
     setClips(nextClips)
     setLastCell(cell)
@@ -168,6 +173,7 @@ export default function ProductGamePage() {
       else setMessage(`${to} × ${base[clip === 'A' ? 'B' : 'A']} = ${to * base[clip === 'A' ? 'B' : 'A']}, y ese producto ya está marcado. Elige otro número.`)
       return
     }
+    play('whoosh')
     setClips({ ...base, [clip]: to })
     setPending({ move, before: base })
     setWrongCell(null)
@@ -185,6 +191,7 @@ export default function ProductGamePage() {
       mark(turn, move, clips, nextStats)
       return
     }
+    play('wrong')
     setMisses((n) => n + 1)
     setWrongCell(index)
     window.setTimeout(() => setWrongCell(null), 400)
@@ -227,7 +234,7 @@ export default function ProductGamePage() {
           <strong>¿Contra quién?</strong>
           <div className="filters">
             <button className={`filter ${opponent === 'pc' ? 'filter--active' : ''}`} onClick={() => setOpponent('pc')}>🤖 Computadora</button>
-            <button className={`filter ${opponent === 'friend' ? 'filter--active' : ''}`} onClick={() => setOpponent('friend')}>👥 Dos jugadores</button>
+            <button className={`filter ${opponent === 'friend' ? 'filter--active' : ''}`} onClick={() => setOpponent('friend')}>👥 Dos en este celular</button>
           </div>
           {opponent === 'pc' && (
             <>
@@ -241,7 +248,8 @@ export default function ProductGamePage() {
           {opponent === 'friend' && <p className="muted">Juegan los dos en el mismo celular o computadora, por turnos.</p>}
         </div>
 
-        <button className="btn btn--green" onClick={() => start(1)}>¡Jugar!</button>
+        <button className="btn btn--green" onClick={() => start(1)}>▶ ¡Jugar!</button>
+        <Link to="/reto?juego=cuatro-en-linea" className="btn btn--yellow">⚔️ Retar a un compañero a distancia</Link>
       </section>
     )
   }

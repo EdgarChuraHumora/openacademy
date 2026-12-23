@@ -1,6 +1,7 @@
 import { Link, useParams } from 'react-router-dom'
 import Mascot from '../components/brand/Mascot'
 import { findCourse, findLesson } from '../features/academy/courses'
+import { celebrate } from '../lib/confetti'
 import { lessonKey, reviewKey, saveResult } from '../lib/progress'
 import { useRecordGame } from '../lib/results'
 import QuizPage from './QuizPage'
@@ -54,6 +55,7 @@ export default function AcademyPracticePage({ kind }: { kind: 'lesson' | 'review
       exitTo={exitTo}
       exitLabel={exitLabel}
       onFinish={(score, total, xp) => {
+        celebrate(score >= total / 2)
         saveResult(key, score, total)
         record(`academia:${key}`, score, total, xp)
       }}

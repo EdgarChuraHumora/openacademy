@@ -143,3 +143,49 @@ export function computerFirstClip(): number {
 }
 
 export const emptyBoard = (): Cell[] => Array(SIZE * SIZE).fill(0)
+
+// ---------- Duelo en línea ----------
+// Cada mensaje lleva la partida completa como lista de jugadas: si uno se pierde, el siguiente lo repara
+export interface OnlineMove {
+  clip: Clip
+  to: number
+}
+
+export interface Match {
+  board: Cell[]
+  clips: Record<Clip, number>
+  turn: Player
+  last: number | null
+  line: number[]
+  winner: Player | 0 | null // 0 = empate
+}
+
+// Reconstruye la partida; null si alguna jugada no es válida. Empieza siempre el jugador 1
+export function replay(moves: OnlineMove[]): Match | null {
+  const m: Match = { board: emptyBoard(), clips: { A: 0, B: 0 }, turn: 1, last: null, line: [], winner: null }
+  for (const { clip, to } of moves) {
+    if (m.winner !== null || !FACTORS.includes(to)) return null
+    if (m.clips.A === 0) {
+      if (clip !== 'A') return null
+      m.clips.A = to
+    } else {
+      const move = legalMoves(m.board, m.clips).find((x) => x.clip === clip && x.to === to)
+      if (!move) return null
+      m.last = cellOf(move.product)
+      m.board = place(m.board, move.product, m.turn)
+      m.clips = moveClip(m.clips, move)
+      const line = winningLine(m.board, m.turn)
+      if (line) {
+        m.line = line
+        m.winner = m.turn
+        continue
+      }
+      if (legalMoves(m.board, m.clips).length === 0) {
+        m.winner = 0
+        continue
+      }
+    }
+    m.turn = m.turn === 1 ? 2 : 1
+  }
+  return m
+}

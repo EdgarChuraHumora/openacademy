@@ -3,6 +3,7 @@ import { Link, useNavigate } from 'react-router-dom'
 import { gameSummary, games } from '../features/games/catalog'
 import { useAuth } from '../lib/auth'
 import { strategyGames } from '../features/games/strategy/list'
+import { isRoomCode } from '../lib/room'
 import { usePublishedGames, type UserGame } from '../lib/userGames'
 
 const filters = [
@@ -39,7 +40,9 @@ export default function GamesPage() {
   function join(e: FormEvent) {
     e.preventDefault()
     const clean = code.trim().toUpperCase()
-    if (clean) navigate(`/juegos/${clean}`)
+    // 4 letras es una sala de retos; 6, un juego creado por un docente
+    if (isRoomCode(clean)) navigate(`/reto?sala=${clean}`)
+    else if (clean) navigate(`/juegos/${clean}`)
   }
 
   return (
@@ -49,8 +52,16 @@ export default function GamesPage() {
         <p className="muted">Elige un reto y gana XP.</p>
       </div>
 
+      <Link to="/reto" className="challenge-card">
+        <span aria-hidden="true">⚔️</span>
+        <div>
+          <strong>Retar a compañeros</strong>
+          <p>De 2 a 8 jugadores a la vez, cada uno en su celular. Sirve para todos los juegos.</p>
+        </div>
+      </Link>
+
       <form className="join-code" onSubmit={join}>
-        <label htmlFor="join-code">¿Tu profesor te dio un código?</label>
+        <label htmlFor="join-code">¿Tienes un código de un juego o de un reto?</label>
         <div className="join-code__row">
           <input
             id="join-code"

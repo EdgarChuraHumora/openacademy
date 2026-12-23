@@ -78,9 +78,9 @@ export function levelOf(nums: number[]): Level24 | null {
   return c >= 40 ? 1 : c >= 12 ? 2 : 3
 }
 
-const digit = () => 1 + Math.floor(Math.random() * 9)
 
-export function makePuzzle(level: Level24, used: string[] = []): number[] {
+export function makePuzzle(level: Level24, used: string[] = [], random: () => number = Math.random): number[] {
+  const digit = () => 1 + Math.floor(random() * 9)
   for (;;) {
     const nums = [digit(), digit(), digit(), digit()]
     if (used.includes([...nums].sort().join())) continue
@@ -91,10 +91,10 @@ export function makePuzzle(level: Level24, used: string[] = []): number[] {
 // Una partida: de más fácil a más difícil
 export const ROUND_LEVELS: Level24[] = [1, 1, 2, 2, 3]
 
-export function makeRound(): number[][] {
+export function makeRound(random: () => number = Math.random): number[][] {
   const used: string[] = []
   return ROUND_LEVELS.map((level) => {
-    const nums = makePuzzle(level, used)
+    const nums = makePuzzle(level, used, random)
     used.push([...nums].sort().join())
     return nums
   })

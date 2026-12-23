@@ -15,7 +15,10 @@ import {
   type Side,
   type Term,
 } from '../features/games/strategy/unknown'
+import type { OnFinish, OnProgress } from '../features/games/catalog'
+import { confetti } from '../lib/confetti'
 import { useRecordGame } from '../lib/results'
+import { play as playSound, useMusic } from '../lib/sound'
 
 const KEY = 'oa-puzle-incognita'
 const XP_PER_STAR = 5
@@ -52,7 +55,16 @@ function explain(eq: Equation, move: Move): string {
   return v === 0 ? `${signed(a)} y ${signed(b)} se anulan: dan 0.` : `Juntaste ${signed(a)} con ${signed(b)}: ${signed({ ...a, v })}.`
 }
 
-function Level({ index, best, onDone, onNext, onExit }: { index: number; best: number; onDone: (stars: number) => void; onNext?: () => void; onExit: () => void }) {
+interface LevelProps {
+  index: number
+  best: number
+  onDone: (stars: number) => void
+  onNext?: () => void
+  onExit?: () => void
+  challenge?: string // título en los retos: ahí no hay pistas ni se puede repetir
+}
+
+function Level({ index, best, onDone, onNext, onExit, challenge }: LevelProps) {
   const start = useMemo(() => parse(LEVELS[index]), [index])
   const par = useMemo(() => shortest(start)?.length ?? 0, [start])
   const [eq, setEq] = useState(start)
@@ -68,12 +80,15 @@ function Level({ index, best, onDone, onNext, onExit }: { index: number; best: n
   function apply(move: Move) {
     const after = play(eq, move)
     if (!after) return
+    playSound(move.type === 'cross' ? 'whoosh' : move.type === 'join' ? 'join' : 'star')
     setMessage(explain(eq, move))
     setHistory([...history, eq])
     setEq(after)
     setSelected(null)
     if (solved(after) !== null) {
       const used = moves + 1
+      playSound('ok', 5)
+      if (used <= par && !challenge) confetti()
       onDone(used <= par ? 3 : used <= par + 2 ? 2 : 1)
     }
   }
@@ -81,6 +96,7 @@ function Level({ index, best, onDone, onNext, onExit }: { index: number; best: n
   function tap(t: Term) {
     if (x !== null) return
     if (selected === null || selected === t.id) {
+      playSound('tap')
       setSelected(selected === t.id ? null : t.id)
       return
     }
@@ -122,8 +138,8 @@ function Level({ index, best, onDone, onNext, onExit }: { index: number; best: n
   return (
     <section className="stack narrow">
       <div className="quiz-top">
-        <button className="quiz-close ux-back" onClick={onExit} aria-label="Volver a los niveles">✕</button>
-        <strong className="ux-title">Nivel {index + 1}</strong>
+        {onExit && <button className="quiz-close ux-back" onClick={onExit} aria-label="Volver a los niveles">✕</button>}
+        <strong className="ux-title">{challenge ?? `Nivel ${index + 1}`}</strong>
         <span className="quiz-count">{moves} mov. · meta {par}</span>
       </div>
 
@@ -147,8 +163,8 @@ function Level({ index, best, onDone, onNext, onExit }: { index: number; best: n
             Lo lograste en {moves} movimientos{moves > par ? `; se puede en ${par}.` : ': ¡no se puede en menos!'}
             {stars > best && best > 0 && ' Mejoraste tu marca.'}
           </p>
-          {onNext && <button className="btn btn--green" onClick={onNext}>Siguiente nivel</button>}
-          <button
+          {onNext && <button className="btn btn--green" onClick={onNext}>{challenge ? 'Continuar' : 'Siguiente nivel'}</button>}
+          {!challenge && <button
             className="btn btn--ghost"
             onClick={() => {
               setEq(start)
@@ -157,8 +173,8 @@ function Level({ index, best, onDone, onNext, onExit }: { index: number; best: n
             }}
           >
             Repetir nivel
-          </button>
-          <button className="btn btn--ghost" onClick={onExit}>Ver niveles</button>
+          </button>}
+          {onExit && <button className="btn btn--ghost" onClick={onExit}>Ver niveles</button>}
         </div>
       ) : (
         <>
@@ -183,7 +199,7 @@ function Level({ index, best, onDone, onNext, onExit }: { index: number; best: n
             >
               ↩ Deshacer
             </button>
-            <button className="btn btn--ghost" onClick={hint}>💡 Pista</button>
+            {!challenge && <button className="btn btn--ghost" onClick={hint}>💡 Pista</button>}
           </div>
           <p className="muted center">Para juntar dos fichas del mismo lado, toca una y luego la otra.</p>
         </>
@@ -192,10 +208,34 @@ function Level({ index, best, onDone, onNext, onExit }: { index: number; best: n
   )
 }
 
+// En un reto todos resuelven los mismos 4 niveles y gana quien junta más estrellas
+export function UnknownChallenge({ levels, onFinish, onProgress }: { levels: number[]; onFinish: OnFinish; onProgress?: OnProgress }) {
+  const [step, setStep] = useState(0)
+  const [won, setWon] = useState(0)
+  const total = levels.length * 3
+
+  return (
+    <Level
+      key={step}
+      index={levels[step]}
+      best={0}
+      challenge={`Puzle ${step + 1} de ${levels.length}`}
+      onDone={(stars) => {
+        setWon(won + stars)
+        onProgress?.(won + stars, (step + 1) * 3, total)
+        // El reto termina al resolver el último
+        if (step + 1 === levels.length) onFinish(won + stars, total, (won + stars) * XP_PER_STAR)
+      }}
+      onNext={() => step + 1 < levels.length && setStep(step + 1)}
+    />
+  )
+}
+
 export default function UnknownPuzzlePage() {
   const record = useRecordGame()
   const [stars, setStars] = useState(loadStars)
   const [level, setLevel] = useState<number | null>(null)
+  useMusic(level !== null ? 'calma' : null)
 
   function done(index: number, won: number) {
     if (won <= stars[index]) return
@@ -242,6 +282,7 @@ export default function UnknownPuzzlePage() {
           <li>Cuando quede algo como 3x = 12, <b>divide</b> ambos lados.</li>
         </ol>
       </div>
+      <Link to="/reto?juego=puzle-incognita" className="btn btn--yellow">⚔️ Retar a compañeros</Link>
       <p className="center"><strong>⭐ {sum(stars)} de {LEVELS.length * 3}</strong></p>
       <div className="ux-levels">
         {LEVELS.map((_, i) => {

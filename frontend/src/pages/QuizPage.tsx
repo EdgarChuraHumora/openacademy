@@ -3,7 +3,9 @@ import { Link } from 'react-router-dom'
 import Mascot from '../components/brand/Mascot'
 import MathText from '../components/MathText'
 import type { Quiz } from '../features/games/quiz/types'
+import type { OnProgress } from '../features/games/catalog'
 import { shuffle } from '../features/games/shuffle'
+import { play } from '../lib/sound'
 
 const letters = ['A', 'B', 'C', 'D']
 const XP_CORRECT = 10
@@ -14,14 +16,16 @@ interface QuizPageProps {
   exitTo?: string // a dónde vuelve al salir (por defecto, la lista de juegos)
   exitLabel?: string
   onFinish?: (score: number, total: number, xp: number) => void
+  onProgress?: OnProgress // si está, es un reto: no hay pistas
 }
 
-export default function QuizPage({ quiz, exitTo = '/juegos', exitLabel = 'Volver a juegos', onFinish }: QuizPageProps) {
+export default function QuizPage({ quiz, exitTo = '/juegos', exitLabel = 'Volver a juegos', onFinish, onProgress }: QuizPageProps) {
   const [current, setCurrent] = useState(0)
   const [selected, setSelected] = useState<number | null>(null)
   const [score, setScore] = useState(0)
   const [xp, setXp] = useState(0)
   const [hintsShown, setHintsShown] = useState(0)
+  const [streak, setStreak] = useState(0)
   // Orden al azar de las opciones de cada pregunta (así no se memoriza "la respuesta es la C")
   const newOrders = () => quiz.questions.map((q) => shuffle(q.options.length))
   const [orders, setOrders] = useState(newOrders)
@@ -67,14 +71,18 @@ export default function QuizPage({ quiz, exitTo = '/juegos', exitLabel = 'Volver
   const question = quiz.questions[current]
   const answered = selected !== null
   const isCorrect = selected === question.answerIndex
-  const hints = question.hints ?? []
+  const hints = onProgress ? [] : (question.hints ?? [])
   const earned = hintsShown > 0 ? XP_WITH_HINT : XP_CORRECT
   const mistake = selected !== null ? question.mistakes?.[selected] : undefined
 
   function choose(index: number) {
     if (answered) return
     setSelected(index)
-    if (index === question.answerIndex) {
+    const ok = index === question.answerIndex
+    play(ok ? 'ok' : 'wrong', streak)
+    setStreak(ok ? streak + 1 : 0)
+    onProgress?.(score + (ok ? 1 : 0), current + 1, total)
+    if (ok) {
       setScore((s) => s + 1)
       setXp((x) => x + earned)
     }

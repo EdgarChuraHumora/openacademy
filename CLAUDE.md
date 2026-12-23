@@ -17,7 +17,7 @@ Plataforma web de matemáticas, **para computadora y celular** (diseño responsi
 
 | Módulo | Inspiración | Público | Estado |
 |---|---|---|---|
-| **Juegos** | Educaplay, Wordwall | Primaria y secundaria | 4 juegos de estrategia y acción, y 7 plantillas con datos de prueba (quiz, emparejar, ordenar, V o F, clasificar, dominó, ruleta) |
+| **Juegos** | Educaplay, Wordwall | Primaria y secundaria | Jugar solo o retar a compañeros (salas de 2 a 8); 4 juegos de estrategia y acción, y 7 plantillas con datos de prueba (quiz, emparejar, ordenar, V o F, clasificar, dominó, ruleta) |
 | **Academia** | Academias pre-u (tipo "Cachimbo") | Secundaria (principal) y pre-universitario | Álgebra: unidades 1 a 3 (12 clases + 3 repasos); videos pendientes |
 | **Aventura** | Hero Wars (single player) | Primaria y secundaria | 4 héroes, mapa de 9 etapas, combate por turnos con ejercicios al azar, monedas y tienda de mejoras (React; avance en la cuenta, o en el navegador sin sesión) |
 
@@ -70,6 +70,9 @@ frontend/
     features/games/domino/     types.ts, demoDominoes.ts (plantilla Dominó)
     features/games/roulette/   types.ts, demoRoulettes.ts, Wheel.tsx (plantilla Ruleta)
     features/games/strategy/   list.ts (lista de juegos de estrategia, con pantalla propia; salen en Juegos, ranking y aulas), productGame.ts, make24.ts, race.ts y unknown.ts (lógica de cada juego, sin React)
+    features/games/strategy/RaceTrack.tsx (pista de la carrera, solo o en grupo), ProductDuel.tsx (Cuatro en línea a distancia)
+    features/games/TemplateGame.tsx  abre un juego de plantilla según su tipo (lo usan GamePage y RoomPage)
+    features/rooms/round.ts  ronda de un reto: colores, avance de cada jugador y orden de llegada
     features/academy/      types.ts, courses.ts (Curso → Unidad → Clase, contenido de prueba), algebraUnit2.ts, algebraUnit3.ts
     features/teacher/      editorShared.tsx (partes comunes) y un editor por plantilla (Quiz, Match, TrueFalse, Order, Classify, Domino, Roulette)
     features/lab/          balance/ (balanza de ecuaciones), fractions/ (tiras), geoboard/ (geoplano)
@@ -79,10 +82,13 @@ frontend/
     lib/results.ts         useRecordGame: guarda resultado y XP con la función record_game
     lib/progress.ts        avance de la Academia (localStorage + tabla lesson_progress)
     lib/userGames.ts       juegos creados por docentes (tabla games): leer, buscar por código, convertir al formato del catálogo
+    lib/sound.ts           efectos (play), música (useMusic) y preferencias de sonido, todo con Web Audio, sin archivos
+    lib/confetti.ts        confetti() y celebrate(bien): final de cada juego
+    lib/room.ts            useRoom: salas de retos con Supabase Realtime (validar siempre lo que llega con num y str)
     lib/classrooms.ts      aulas: tipos y consultas (tablas classrooms, classroom_members, classroom_games)
     pages/                 HomePage, GamesPage, QuizPage, AcademyPage, ProfilePage, LoginPage,
                            LabPage, BalancePage, FractionStripsPage, GeoboardPage,
-                           GamePage (abre cada juego según su tipo), MatchPage, OrderPage, TrueFalsePage, ClassifyPage, DominoPage, RoulettePage,
+                           GamePage (portada: jugar solo o retar), RoomPage (/reto: sala de retos), MatchPage, OrderPage, TrueFalsePage, ClassifyPage, DominoPage, RoulettePage,
                            CoursePage, LessonPage, AcademyPracticePage (Academia), RankingPage,
                            TeacherPage (panel docente) y GameEditorPage (elige el editor según el tipo), AdminPage (roles),
                            TeacherClassroomsPage y TeacherClassroomPage (aulas del docente), MyClassroomsPage y ClassroomPage (aulas del alumno),
@@ -133,3 +139,9 @@ El código ya está en GitHub (`EdgarChuraHumora/openacademy`). Ver `docs/PLAN.m
 1. ~~Publicar en Vercel~~ y ~~conectar Supabase~~ (hecho). Falta probar la instalación PWA en el celular.
 2. Configurar correos (SMTP) y volver a activar la confirmación por correo antes de tener alumnos reales.
 3. Seguir con el resto de la Fase 1: quizzes en la base de datos, panel docente y ranking.
+
+## Al crear o cambiar un juego
+
+- Debe sentirse como juego: gana quien calcula y piensa mejor, no quien contesta un cuestionario con adornos (criterio de Edgar).
+- Debe tener sonido: `play('ok', racha)`, `play('wrong')`, `useMusic(...)` y `celebrate(...)` al terminar.
+- Debe poder jugarse solo y en reto: recibe `onFinish(aciertos, total, xp)` y `onProgress(aciertos, hechos, total)`; en un reto todos reciben lo mismo (usar `seeded(semilla)`) y no hay pistas.

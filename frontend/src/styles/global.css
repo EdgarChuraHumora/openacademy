@@ -1101,3 +1101,67 @@ a.adv-stage:active { transform: translateY(3px); box-shadow: none; }
   15%, 75% { opacity: 1; transform: translate(-50%, 0); }
   100% { opacity: 0; transform: translate(-50%, -14px); }
 }
+
+/* ---------- Sonido y confeti ---------- */
+.stats-chips { align-items: center; }
+.chip { white-space: nowrap; }
+.sound-buttons { display: flex; }
+.sound-buttons button {
+  width: 32px; height: 36px; padding: 0; border: none; background: none; cursor: pointer; font-size: 1.05rem; border-radius: 10px;
+}
+.sound-buttons button:hover { background: var(--primary-soft); }
+.sound-buttons .sound-off { opacity: 0.35; filter: grayscale(1); }
+.confetti { position: fixed; inset: 0; width: 100%; height: 100%; z-index: 30; pointer-events: none; }
+@media (min-width: 768px) and (max-width: 1020px) {
+  .topbar__inner { gap: 6px; }
+  .logo__text { font-size: 1.05rem; }
+  .top-nav { gap: 2px; }
+  .top-nav__link { padding: 8px 6px; font-size: 0.85rem; }
+  .top-nav .btn--small { padding: 8px 12px; margin-left: 2px; }
+  .top-nav__link span, .chip--streak { display: none; }
+}
+
+/* ---------- Retos en grupo ---------- */
+.intro-icon { display: grid; place-items: center; width: 110px; height: 110px; margin: 0 auto; border-radius: 30px; font-size: 3.4rem; }
+.challenge-card {
+  display: flex; align-items: center; gap: 14px; padding: 14px 16px; border-radius: var(--radius); color: var(--text);
+  background: var(--yellow); box-shadow: 0 5px 0 var(--yellow-dark);
+}
+.challenge-card:active { transform: translateY(4px); box-shadow: none; }
+.challenge-card > span { font-size: 2.2rem; }
+.challenge-card strong { font-family: var(--font-title); font-size: 1.2rem; }
+.challenge-card p { margin: 0; font-size: 0.9rem; }
+.room-dot { flex: none; width: 14px; height: 14px; border-radius: 50%; }
+.room-dot--big { display: grid; place-items: center; width: 36px; height: 36px; color: #fff; font-family: var(--font-title); font-weight: 700; }
+.room-players { list-style: none; margin: 0; padding: 0; display: grid; gap: 8px; }
+.room-players li {
+  display: flex; align-items: center; gap: 10px; padding: 8px 12px; border-radius: 16px;
+  background: var(--surface); border: 2px solid var(--border); animation: pop 0.3s ease-out;
+}
+.room-players .room-players__me { border-color: var(--primary); background: var(--primary-soft); }
+.room-wins { margin-left: auto; font-weight: 800; color: var(--yellow-dark); }
+.room-bar { display: flex; flex-direction: column; align-items: flex-end; gap: 6px; }
+.room-bar .link-btn { font-size: 0.85rem; color: var(--muted); }
+.room-play .quiz-close { display: none; }
+.room-scores { list-style: none; width: 100%; margin: 0; padding: 10px 12px; display: grid; gap: 6px; border-radius: 16px; background: var(--surface); border: 2px solid var(--border); }
+.room-scores li { display: grid; grid-template-columns: 14px minmax(0, 5.5rem) 1fr 2.4rem; align-items: center; gap: 8px; font-size: 0.88rem; }
+.room-scores strong { text-align: right; font-family: var(--font-title); white-space: nowrap; }
+.room-scores__name { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; font-weight: 700; }
+.room-scores__me .room-scores__name { font-weight: 900; color: var(--primary); }
+.room-scores__bar { height: 9px; border-radius: 9px; background: var(--border); overflow: hidden; }
+.room-scores__bar span { display: block; height: 100%; border-radius: 9px; transition: width 0.4s; }
+.room-count { display: grid; place-items: center; min-height: 45vh; }
+.room-count strong { font-family: var(--font-title); font-size: 7rem; color: var(--primary); animation: pop 0.35s ease-out; }
+.race__cover strong { animation: pop 0.35s ease-out; }
+.race__places { display: flex; align-items: center; gap: 10px; }
+.race__place { font-family: var(--font-title); font-size: 1.5rem; color: var(--primary); min-width: 2.2rem; }
+.race__line { position: relative; flex: 1; height: 10px; margin: 10px 13px; border-radius: 10px; background: var(--border); }
+.race__dot {
+  position: absolute; top: 50%; display: grid; place-items: center; width: 26px; height: 26px; margin-left: -13px; transform: translateY(-50%);
+  border-radius: 50%; border: 2px solid #fff; color: #fff; font-size: 0.75rem; font-weight: 800; transition: left 0.2s linear;
+}
+.race__dot--me { width: 32px; height: 32px; margin-left: -16px; box-shadow: 0 0 0 3px var(--primary); z-index: 1; }
+.room-players .badge { align-self: center; }
+.result .ranking { width: 100%; }
+.result .ranking__name { text-align: left; }
+.stack.center > .quiz-top { align-self: stretch; justify-content: flex-start; width: 100%; }

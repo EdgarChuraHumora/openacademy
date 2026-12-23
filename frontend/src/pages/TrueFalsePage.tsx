@@ -2,26 +2,33 @@ import { useEffect, useRef, useState } from 'react'
 import { Link } from 'react-router-dom'
 import Mascot from '../components/brand/Mascot'
 import MathText from '../components/MathText'
-import { XP_PER_TRUE_FALSE, type OnFinish } from '../features/games/catalog'
+import { XP_PER_TRUE_FALSE, type OnFinish, type OnProgress } from '../features/games/catalog'
 import { shuffle } from '../features/games/shuffle'
 import type { TrueFalseGame } from '../features/games/truefalse/types'
+import { play } from '../lib/sound'
 
-type Phase = 'ready' | 'playing' | 'done'
+type Phase = 'playing' | 'done'
 
 interface Answer {
   id: number
   ok: boolean
 }
 
-export default function TrueFalsePage({ game, onFinish }: { game: TrueFalseGame; onFinish?: OnFinish }) {
+interface TrueFalsePageProps {
+  game: TrueFalseGame
+  onFinish?: OnFinish
+  onProgress?: OnProgress
+}
+
+export default function TrueFalsePage({ game, onFinish, onProgress }: TrueFalsePageProps) {
   const total = game.statements.length
   const limit = game.seconds * 1000
-  const [phase, setPhase] = useState<Phase>('ready')
-  const [order, setOrder] = useState<number[]>([])
+  const [phase, setPhase] = useState<Phase>('playing')
+  const [order, setOrder] = useState<number[]>(() => shuffle(total))
   const [answers, setAnswers] = useState<Answer[]>([])
   const [flash, setFlash] = useState<'ok' | 'bad' | null>(null)
-  const [startedAt, setStartedAt] = useState(0)
-  const [now, setNow] = useState(0)
+  const [startedAt, setStartedAt] = useState(() => Date.now())
+  const [now, setNow] = useState(startedAt)
   const flashTimer = useRef<number>(0)
 
   const left = Math.max(0, limit - (now - startedAt))
@@ -66,11 +73,21 @@ export default function TrueFalsePage({ game, onFinish }: { game: TrueFalseGame;
     if (phase !== 'playing' || over || flash) return
     const ok = game.statements[current].answer === value
     setFlash(ok ? 'ok' : 'bad')
+    let streak = 0
+    for (let i = answers.length - 1; i >= 0 && answers[i].ok; i--) streak++
+    play(ok ? 'ok' : 'wrong', streak)
+    onProgress?.(answers.filter((a) => a.ok).length + (ok ? 1 : 0), answers.length + 1, total)
     flashTimer.current = window.setTimeout(() => {
       setFlash(null)
       setAnswers((a) => [...a, { id: current, ok }])
     }, 450)
   }
+
+  // Tictac en los últimos 10 segundos
+  const seconds = Math.ceil(left / 1000)
+  useEffect(() => {
+    if (phase === 'playing' && !over && seconds <= 10 && seconds > 0) play('tick')
+  }, [phase, over, seconds])
 
   // En computadora también se puede responder con las teclas V y F
   useEffect(() => {
@@ -82,20 +99,6 @@ export default function TrueFalsePage({ game, onFinish }: { game: TrueFalseGame;
     window.addEventListener('keydown', onKey)
     return () => window.removeEventListener('keydown', onKey)
   })
-
-  if (phase === 'ready') {
-    return (
-      <section className="stack narrow center result">
-        <Mascot size={140} />
-        <h1>{game.title}</h1>
-        <p className="muted">
-          Tienes <b>{game.seconds} segundos</b> para responder las {total} afirmaciones. ¡Responde rápido, pero piensa bien!
-        </p>
-        <button className="btn btn--green" onClick={start}>¡Empezar!</button>
-        <Link to="/juegos" className="btn btn--ghost">Volver a juegos</Link>
-      </section>
-    )
-  }
 
   if (over) {
     const correct = answers.filter((a) => a.ok).length
@@ -138,7 +141,6 @@ export default function TrueFalsePage({ game, onFinish }: { game: TrueFalseGame;
     )
   }
 
-  const seconds = Math.ceil(left / 1000)
   return (
     <section className="stack narrow">
       <div className="quiz-top">

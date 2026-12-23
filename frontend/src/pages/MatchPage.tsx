@@ -2,9 +2,10 @@ import { useEffect, useState } from 'react'
 import { Link } from 'react-router-dom'
 import Mascot from '../components/brand/Mascot'
 import MathText from '../components/MathText'
-import { XP_PER_PAIR, type OnFinish } from '../features/games/catalog'
+import { XP_PER_PAIR, type OnFinish, type OnProgress } from '../features/games/catalog'
 import type { MatchGame } from '../features/games/match/types'
 import { shuffle } from '../features/games/shuffle'
+import { play } from '../lib/sound'
 
 type Side = 'left' | 'right'
 
@@ -17,7 +18,7 @@ function formatTime(ms: number) {
   return `${Math.floor(s / 60)}:${String(s % 60).padStart(2, '0')}`
 }
 
-export default function MatchPage({ game, onFinish }: { game: MatchGame; onFinish?: OnFinish }) {
+export default function MatchPage({ game, onFinish, onProgress }: { game: MatchGame; onFinish?: OnFinish; onProgress?: OnProgress }) {
   const total = game.pairs.length
   const [round, setRound] = useState(() => newRound(total))
   const [matched, setMatched] = useState<number[]>([])
@@ -37,6 +38,7 @@ export default function MatchPage({ game, onFinish }: { game: MatchGame; onFinis
   function pick(side: Side, id: number) {
     if (wrong || matched.includes(id)) return
     if (!selected || selected.side === side) {
+      play('tap')
       setSelected(selected?.side === side && selected.id === id ? null : { side, id })
       return
     }
@@ -46,12 +48,16 @@ export default function MatchPage({ game, onFinish }: { game: MatchGame; onFinis
     if (left === right) {
       const next = [...matched, id]
       setMatched(next)
+      play('ok', matched.length)
+      onProgress?.(Math.max(0, next.length - errors), next.length, total)
       if (next.length === total) {
         setEndedAt(Date.now())
         onFinish?.(Math.max(0, total - errors), total, total * XP_PER_PAIR)
       }
     } else {
       setErrors((e) => e + 1)
+      play('wrong')
+      onProgress?.(Math.max(0, matched.length - errors - 1), matched.length, total)
       setWrong({ left, right })
       setTimeout(() => setWrong(null), 700)
     }

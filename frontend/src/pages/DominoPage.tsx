@@ -2,16 +2,17 @@ import { useRef, useState } from 'react'
 import { Link } from 'react-router-dom'
 import Mascot from '../components/brand/Mascot'
 import MathText from '../components/MathText'
-import { XP_PER_DOMINO, type OnFinish } from '../features/games/catalog'
+import { XP_PER_DOMINO, type OnFinish, type OnProgress } from '../features/games/catalog'
 import type { DominoGame } from '../features/games/domino/types'
 import { shuffle } from '../features/games/shuffle'
+import { play } from '../lib/sound'
 
 // Las fichas de la mano (todas menos la primera, que ya está en la mesa), mezcladas
 function newHand(n: number) {
   return shuffle(n - 1).map((i) => i + 1)
 }
 
-export default function DominoPage({ game, onFinish }: { game: DominoGame; onFinish?: OnFinish }) {
+export default function DominoPage({ game, onFinish, onProgress }: { game: DominoGame; onFinish?: OnFinish; onProgress?: OnProgress }) {
   const n = game.pairs.length
   const [chain, setChain] = useState(1) // fichas 0..chain-1 ya están en la mesa
   const [hand, setHand] = useState(() => newHand(n))
@@ -23,14 +24,18 @@ export default function DominoPage({ game, onFinish }: { game: DominoGame; onFin
   const left = (k: number) => game.pairs[(k - 1 + n) % n].answer
   const right = (k: number) => game.pairs[k].question
 
-  function play(k: number) {
+  function put(k: number) {
     if (wrong !== null) return
     if (k === chain) {
       setChain(chain + 1)
+      play('ok', chain - 1)
+      onProgress?.(Math.max(0, chain - errors), chain, n - 1)
       if (chain + 1 === n) onFinish?.(Math.max(0, n - 1 - errors), n - 1, (n - 1) * XP_PER_DOMINO)
       setHand(hand.filter((h) => h !== k))
     } else {
       setErrors(errors + 1)
+      play('wrong')
+      onProgress?.(Math.max(0, chain - 2 - errors), chain - 1, n - 1)
       setWrong(k)
       clearTimeout(wrongTimer.current)
       wrongTimer.current = window.setTimeout(() => setWrong(null), 600)
@@ -106,7 +111,7 @@ export default function DominoPage({ game, onFinish }: { game: DominoGame; onFin
           <button
             key={k}
             className={`domino domino--hand ${wrong === k ? 'domino--wrong' : ''}`}
-            onClick={() => play(k)}
+            onClick={() => put(k)}
           >
             {tile(k)}
           </button>

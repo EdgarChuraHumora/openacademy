@@ -6,7 +6,9 @@ import { coinReward, heroes, heroLevel, heroStats, stages, type Hero, type Stage
 import { makeQuestion, type BattleQuestion } from '../features/adventure/questions'
 import { heroUpgrades, isHeroUnlocked, isStageUnlocked, type AdventureSave } from '../features/adventure/storage'
 import { useAdventure } from '../features/adventure/useAdventure'
+import { celebrate } from '../lib/confetti'
 import { useRecordGame } from '../lib/results'
+import { buzz, play, useMusic } from '../lib/sound'
 
 const letters = ['A', 'B', 'C', 'D']
 const SECONDS = 20 // tiempo para responder cada ejercicio
@@ -63,6 +65,7 @@ function Battle({ stage, hero, initialSave, onWin, onRestart }: BattleProps) {
   const hp = useRef({ hero: stats.hp, enemy: stage.enemy.hp })
   const score = useRef({ correct: 0, answered: 0 })
   const done = useRef(false)
+  useMusic(phase === 'question' || phase === 'feedback' ? 'batalla' : null)
 
   function setLife(heroLife: number, enemyLife: number) {
     hp.current = { hero: heroLife, enemy: enemyLife }
@@ -82,6 +85,11 @@ function Battle({ stage, hero, initialSave, onWin, onRestart }: BattleProps) {
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [timeLeft, phase])
 
+  // Tictac cuando queda poco tiempo
+  useEffect(() => {
+    if (phase === 'question' && timeLeft <= 5 && timeLeft > 0) play('tick')
+  }, [phase, timeLeft])
+
   function strike(who: Hit['who'], text: string) {
     setHit({ id: Date.now(), who, text })
   }
@@ -100,6 +108,7 @@ function Battle({ stage, hero, initialSave, onWin, onRestart }: BattleProps) {
       setLife(hp.current.hero, hp.current.enemy - damage)
       setCharge((c) => Math.min(CHARGE, c + 1))
       strike('enemy', `-${damage}`)
+      play(crit ? 'critical' : 'attack')
       setMessage(`${crit ? '¡Golpe crítico! ' : '¡Correcto! '}${hero.name} hace ${damage} de daño.`)
       setPhase('feedback')
       setTimeout(next, 1100)
@@ -107,11 +116,14 @@ function Battle({ stage, hero, initialSave, onWin, onRestart }: BattleProps) {
       if (shield) {
         setShield(false)
         strike('hero', '🛡️')
+        play('shield')
         setMessage(`${index === -1 ? '¡Se acabó el tiempo! ' : ''}El muro de ${hero.name} bloquea el ataque.`)
       } else {
         const damage = vary(stage.enemy.attack)
         setLife(hp.current.hero - damage, hp.current.enemy)
         strike('hero', `-${damage}`)
+        play('hit')
+        buzz(120)
         setMessage(`${index === -1 ? '¡Se acabó el tiempo! ' : ''}${stage.enemy.name} ataca y hace ${damage} de daño.`)
       }
       setPhase('feedback')
@@ -121,6 +133,7 @@ function Battle({ stage, hero, initialSave, onWin, onRestart }: BattleProps) {
   function castSpecial() {
     if (phase !== 'question' || charge < CHARGE) return
     setCharge(0)
+    play('special')
     const kind = hero.special.kind
     // Tiro de suerte: un dado decide si hace x2, x2.5, x3, x3.5 o x4
     const luck = 2 + 0.5 * Math.floor(Math.random() * 5)
@@ -150,6 +163,7 @@ function Battle({ stage, hero, initialSave, onWin, onRestart }: BattleProps) {
   function finish(won: boolean, hpLeft: number) {
     done.current = true
     setPhase(won ? 'won' : 'lost')
+    celebrate(won)
     if (!won) return
     const ratio = hpLeft / stats.hp
     const stars = ratio >= 0.7 ? 3 : ratio >= 0.35 ? 2 : 1

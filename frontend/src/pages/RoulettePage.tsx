@@ -2,9 +2,10 @@ import { useEffect, useRef, useState } from 'react'
 import { Link } from 'react-router-dom'
 import Mascot from '../components/brand/Mascot'
 import MathText from '../components/MathText'
-import { XP_PER_ROULETTE, type OnFinish } from '../features/games/catalog'
+import { XP_PER_ROULETTE, type OnFinish, type OnProgress } from '../features/games/catalog'
 import Wheel from '../features/games/roulette/Wheel'
 import type { RouletteGame } from '../features/games/roulette/types'
+import { play, playSpin } from '../lib/sound'
 
 const letters = ['A', 'B', 'C', 'D']
 
@@ -12,7 +13,7 @@ const letters = ['A', 'B', 'C', 'D']
 const reduceMotion = typeof window !== 'undefined' && window.matchMedia('(prefers-reduced-motion: reduce)').matches
 const SPIN_MS = reduceMotion ? 300 : 3200
 
-export default function RoulettePage({ game, onFinish }: { game: RouletteGame; onFinish?: OnFinish }) {
+export default function RoulettePage({ game, onFinish, onProgress }: { game: RouletteGame; onFinish?: OnFinish; onProgress?: OnProgress }) {
   const n = game.sectors.length
   const [rotation, setRotation] = useState(0)
   const [spinning, setSpinning] = useState(false)
@@ -34,9 +35,11 @@ export default function RoulettePage({ game, onFinish }: { game: RouletteGame; o
     const delta = (((-center - rotation) % 360) + 360) % 360
     setRotation(rotation + 5 * 360 + delta)
     setSpinning(true)
+    playSpin(SPIN_MS)
     setSelected(null)
     spinTimer.current = window.setTimeout(() => {
       setSpinning(false)
+      play('star')
       setCurrent(target)
     }, SPIN_MS)
   }
@@ -44,7 +47,10 @@ export default function RoulettePage({ game, onFinish }: { game: RouletteGame; o
   function choose(index: number) {
     if (current === null || selected !== null) return
     setSelected(index)
-    setResults(results.map((r, i) => (i === current ? index === game.sectors[current].answerIndex : r)))
+    const ok = index === game.sectors[current].answerIndex
+    play(ok ? 'ok' : 'wrong', results.filter(Boolean).length)
+    onProgress?.(results.filter(Boolean).length + (ok ? 1 : 0), n - remaining.length + 1, n)
+    setResults(results.map((r, i) => (i === current ? ok : r)))
   }
 
   function next() {

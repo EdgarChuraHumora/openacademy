@@ -3,6 +3,7 @@ import { Link } from 'react-router-dom'
 import { areaLabel, HERO_XP_PER_LEVEL, heroLevel, heroStats, heroes, MAX_UPGRADE, stages, UPGRADE_BONUS, upgradeCost, type Upgrades } from '../features/adventure/data'
 import { EnemyArt, HeroArt } from '../features/adventure/Characters'
 import { heroUpgrades, isHeroUnlocked, isStageUnlocked, type AdventureSave } from '../features/adventure/storage'
+import { play } from '../lib/sound'
 import { useAdventure } from '../features/adventure/useAdventure'
 
 const SELECTED_KEY = 'oa-aventura-heroe'
@@ -46,6 +47,7 @@ function AdventureMap({ save, online, buy }: MapProps) {
   })
 
   function choose(id: string) {
+    play('place')
     setSelected(id)
     try {
       localStorage.setItem(SELECTED_KEY, id)
@@ -59,7 +61,9 @@ function AdventureMap({ save, online, buy }: MapProps) {
 
   async function purchase(type: keyof Upgrades) {
     setBusy(true)
-    setShopError((await buy(current.id, type)) ?? '')
+    const problem = await buy(current.id, type)
+    play(problem ? 'wrong' : 'coin')
+    setShopError(problem ?? '')
     setBusy(false)
   }
 

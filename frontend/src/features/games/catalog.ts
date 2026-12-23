@@ -36,6 +36,9 @@ export const games: GameEntry[] = [
 // Lo llama cada juego al terminar, para guardar el resultado en la cuenta del alumno
 export type OnFinish = (score: number, total: number, xp: number) => void
 
+// En la sala de retos, cada juego avisa cómo va el jugador para mostrarlo a los demás
+export type OnProgress = (score: number, done: number, total: number) => void
+
 export const XP_PER_PAIR = 5
 export const XP_PER_ORDER = 10 // si lo ordena bien al primer intento; si no, la mitad
 export const XP_PER_TRUE_FALSE = 3

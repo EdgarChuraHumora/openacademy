@@ -31,6 +31,7 @@ const BattlePage = lazy(() => import('./pages/BattlePage'))
 const ProductGamePage = lazy(() => import('./pages/ProductGamePage'))
 const Make24Page = lazy(() => import('./pages/Make24Page'))
 const RacePage = lazy(() => import('./pages/RacePage'))
+const RoomPage = lazy(() => import('./pages/RoomPage'))
 const UnknownPuzzlePage = lazy(() => import('./pages/UnknownPuzzlePage'))
 
 function Lazy({ children }: { children: ReactNode }) {
@@ -49,6 +50,7 @@ export default function App() {
         <Route path="/juegos/reto-24" element={<Lazy><Make24Page /></Lazy>} />
         <Route path="/juegos/carrera-de-respuestas" element={<Lazy><RacePage /></Lazy>} />
         <Route path="/juegos/puzle-incognita" element={<Lazy><UnknownPuzzlePage /></Lazy>} />
+        <Route path="/reto" element={<Lazy><RoomPage /></Lazy>} />
         <Route path="/juegos/:id" element={<Lazy><GamePage /></Lazy>} />
         <Route path="/academia" element={<AcademyPage />} />
         <Route path="/academia/:courseId" element={<Lazy><CoursePage /></Lazy>} />

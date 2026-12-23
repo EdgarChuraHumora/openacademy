@@ -1,25 +1,51 @@
 import { useEffect, useState } from 'react'
 import { Link, useParams } from 'react-router-dom'
 import Mascot from '../components/brand/Mascot'
-import { games } from '../features/games/catalog'
+import { gameSummary, games } from '../features/games/catalog'
+import TemplateGame from '../features/games/TemplateGame'
+import { celebrate } from '../lib/confetti'
 import { useRecordGame } from '../lib/results'
+import { useMusic } from '../lib/sound'
 import { fetchGame, type UserGame } from '../lib/userGames'
-import ClassifyPage from './ClassifyPage'
-import DominoPage from './DominoPage'
-import MatchPage from './MatchPage'
-import OrderPage from './OrderPage'
-import QuizPage from './QuizPage'
-import RoulettePage from './RoulettePage'
-import TrueFalsePage from './TrueFalsePage'
 
-// Abre cada juego con la pantalla de su plantilla.
+// Portada del juego: jugar solo o retar a otros
+function Intro({ game, onPlay }: { game: UserGame; onPlay: () => void }) {
+  return (
+    <section className="stack narrow center">
+      <div className="quiz-top"><Link to="/juegos" className="quiz-close" aria-label="Volver a juegos">✕</Link></div>
+      <span className={`intro-icon tile--${game.color}`} aria-hidden="true">{game.icon}</span>
+      <h1>{game.title}</h1>
+      <p className="muted">{gameSummary(game)}</p>
+      {game.author && <p className="muted">Creado por {game.author}</p>}
+      <button className="btn btn--green" onClick={onPlay}>▶ Jugar solo</button>
+      {game.status !== 'draft' && <Link to={`/reto?juego=${game.id}`} className="btn btn--yellow">⚔️ Retar a compañeros</Link>}
+      <Link to={`/ranking?juego=${game.id}`} className="ranking-link">🏆 Ver el ranking de este juego</Link>
+    </section>
+  )
+}
+
+function Play({ game }: { game: UserGame }) {
+  const record = useRecordGame()
+  const [playing, setPlaying] = useState(false)
+  useMusic(playing ? 'calma' : null)
+  if (!playing) return <Intro game={game} onPlay={() => setPlaying(true)} />
+  return (
+    <TemplateGame
+      game={game}
+      onFinish={(score, total, xp) => {
+        celebrate(score >= total / 2)
+        record(`juego:${game.id}`, score, total, xp)
+      }}
+    />
+  )
+}
+
 // Primero busca entre los juegos de OpenAcademy y, si no está, entre los creados por docentes
 // (por su id o por su código de 6 letras).
 export default function GamePage() {
   const { id = '' } = useParams()
   const builtIn = games.find((g) => g.id === id)
   const [found, setFound] = useState<{ id: string; game: UserGame | null } | null>(null)
-  const record = useRecordGame()
 
   useEffect(() => {
     if (builtIn) return
@@ -44,19 +70,11 @@ export default function GamePage() {
     )
   }
 
-  const onFinish = (score: number, total: number, xp: number) => record(`juego:${game.id}`, score, total, xp)
-
   return (
     <>
       {game.status === 'draft' && <p className="draft-banner">Borrador: solo tú puedes verlo. Publícalo desde el panel docente.</p>}
       {/* key: al cambiar de juego, la pantalla empieza de cero */}
-      {game.kind === 'quiz' && <QuizPage key={game.id} quiz={game} onFinish={onFinish} />}
-      {game.kind === 'match' && <MatchPage key={game.id} game={game} onFinish={onFinish} />}
-      {game.kind === 'order' && <OrderPage key={game.id} game={game} onFinish={onFinish} />}
-      {game.kind === 'truefalse' && <TrueFalsePage key={game.id} game={game} onFinish={onFinish} />}
-      {game.kind === 'classify' && <ClassifyPage key={game.id} game={game} onFinish={onFinish} />}
-      {game.kind === 'domino' && <DominoPage key={game.id} game={game} onFinish={onFinish} />}
-      {game.kind === 'roulette' && <RoulettePage key={game.id} game={game} onFinish={onFinish} />}
+      <Play key={game.id} game={game} />
     </>
   )
 }
