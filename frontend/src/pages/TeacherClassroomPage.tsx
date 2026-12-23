@@ -1,6 +1,7 @@
 import { useCallback, useEffect, useState } from 'react'
 import { Link, useNavigate, useParams } from 'react-router-dom'
 import { games as builtInGames } from '../features/games/catalog'
+import { strategyGames } from '../features/games/strategy/list'
 import { useAuth } from '../lib/auth'
 import {
   academyOptions,
@@ -105,6 +106,7 @@ export default function TeacherClassroomPage() {
   const lessons = academyOptions()
   const options: { group: string; items: Option[] }[] = [
     { group: 'Mis juegos publicados', items: myGames.map((g) => ({ id: g.id, title: g.title, icon: g.icon, kind: 'game' })) },
+    { group: 'Juegos de estrategia', items: strategyGames.map((g) => ({ id: g.id, title: g.title, icon: g.icon, kind: 'game' })) },
     { group: 'Juegos de OpenAcademy', items: builtInGames.map((g) => ({ id: g.id, title: g.title, icon: g.icon, kind: 'game' })) },
     ...[...new Set(lessons.map((l) => l.group))].map((group) => ({
       group: `Academia · ${group}`,

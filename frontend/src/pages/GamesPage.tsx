@@ -2,6 +2,7 @@ import { useState, type FormEvent } from 'react'
 import { Link, useNavigate } from 'react-router-dom'
 import { gameSummary, games } from '../features/games/catalog'
 import { useAuth } from '../lib/auth'
+import { strategyGames } from '../features/games/strategy/list'
 import { usePublishedGames, type UserGame } from '../lib/userGames'
 
 const filters = [
@@ -80,18 +81,20 @@ export default function GamesPage() {
         ))}
       </div>
 
-      {filter !== 'primaria' && (
+      {strategyGames.some((g) => filter === 'todos' || g.level === filter) && (
         <>
           <h2 className="section-title">Juegos de estrategia</h2>
           <div className="grid">
-            <Link to="/juegos/cuatro-en-linea" className="game-card">
-              <span className="game-card__cover tile--blue">🔢</span>
-              <div className="game-card__body">
-                <span className="badge">Nuevo · secundaria</span>
-                <h3>Cuatro en línea de productos</h3>
-                <p className="muted">Multiplica y haz 4 en línea antes que la computadora o un amigo.</p>
-              </div>
-            </Link>
+            {strategyGames.filter((g) => filter === 'todos' || g.level === filter).map((g) => (
+              <Link key={g.id} to={`/juegos/${g.id}`} className="game-card">
+                <span className={`game-card__cover tile--${g.color}`}>{g.icon}</span>
+                <div className="game-card__body">
+                  <span className="badge">Nuevo · {g.level}</span>
+                  <h3>{g.title}</h3>
+                  <p className="muted">{g.description}</p>
+                </div>
+              </Link>
+            ))}
           </div>
         </>
       )}

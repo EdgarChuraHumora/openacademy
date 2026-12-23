@@ -69,6 +69,7 @@ frontend/
     features/games/classify/   types.ts, demoClassify.ts (plantilla Clasificar)
     features/games/domino/     types.ts, demoDominoes.ts (plantilla Dominó)
     features/games/roulette/   types.ts, demoRoulettes.ts, Wheel.tsx (plantilla Ruleta)
+    features/games/strategy/   list.ts (lista de juegos de estrategia, con pantalla propia; salen en Juegos, ranking y aulas), productGame.ts (lógica de Cuatro en línea de productos)
     features/academy/      types.ts, courses.ts (Curso → Unidad → Clase, contenido de prueba), algebraUnit2.ts, algebraUnit3.ts
     features/teacher/      editorShared.tsx (partes comunes) y un editor por plantilla (Quiz, Match, TrueFalse, Order, Classify, Domino, Roulette)
     features/lab/          balance/ (balanza de ecuaciones), fractions/ (tiras), geoboard/ (geoplano)
@@ -85,7 +86,8 @@ frontend/
                            CoursePage, LessonPage, AcademyPracticePage (Academia), RankingPage,
                            TeacherPage (panel docente) y GameEditorPage (elige el editor según el tipo), AdminPage (roles),
                            TeacherClassroomsPage y TeacherClassroomPage (aulas del docente), MyClassroomsPage y ClassroomPage (aulas del alumno),
-                           AdventurePage (mapa y héroes) y BattlePage (combate)
+                           AdventurePage (mapa y héroes) y BattlePage (combate),
+                           ProductGamePage (Cuatro en línea de productos)
   vercel.json              rewrite para que funcionen las rutas de React Router
   vite.config.ts           manifest PWA (nombre, colores, iconos)
 backend/

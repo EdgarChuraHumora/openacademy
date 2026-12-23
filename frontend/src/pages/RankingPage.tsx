@@ -2,6 +2,7 @@ import { useEffect, useState } from 'react'
 import { Link, useSearchParams } from 'react-router-dom'
 import Mascot from '../components/brand/Mascot'
 import { games } from '../features/games/catalog'
+import { strategyGames } from '../features/games/strategy/list'
 import { useAuth } from '../lib/auth'
 import { supabase } from '../lib/supabase'
 
@@ -33,8 +34,10 @@ export default function RankingPage() {
       })
   }, [session, gameId])
 
-  const game = games.find((g) => g.id === gameId)
-  const unit = game ? (game.kind === 'quiz' || game.kind === 'roulette' ? 'aciertos' : 'puntos') : 'XP'
+  const strategy = strategyGames.find((g) => g.id === gameId)
+  const catalogGame = games.find((g) => g.id === gameId)
+  const game = catalogGame ?? strategy
+  const unit = !game ? 'XP' : strategy || catalogGame?.kind === 'quiz' || catalogGame?.kind === 'roulette' ? 'aciertos' : 'puntos'
 
   return (
     <section className="stack narrow">
@@ -49,7 +52,7 @@ export default function RankingPage() {
         Ver ranking de
         <select value={gameId} onChange={(e) => setParams(e.target.value ? { juego: e.target.value } : {})}>
           <option value="">Todos los juegos (esta semana)</option>
-          {games.map((g) => (
+          {[...strategyGames, ...games].map((g) => (
             <option key={g.id} value={g.id}>{g.icon} {g.title}</option>
           ))}
         </select>
