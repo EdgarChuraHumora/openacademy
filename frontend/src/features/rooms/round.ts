@@ -30,9 +30,10 @@ export interface Standing {
   fin: boolean
   ms: number // tiempo que tardó (solo si ya terminó)
   prog: number // avance en la pista (solo carrera)
+  marks: string // cómo le fue en cada pregunta (solo en el salón)
 }
 
-export const emptyStanding: Standing = { score: 0, done: 0, total: 0, fin: false, ms: 0, prog: 0 }
+export const emptyStanding: Standing = { score: 0, done: 0, total: 0, fin: false, ms: 0, prog: 0, marks: '' }
 
 // Orden de llegada: la carrera la gana el más rápido; los demás juegos, quien acierta más
 // (y si empatan, el que terminó antes)

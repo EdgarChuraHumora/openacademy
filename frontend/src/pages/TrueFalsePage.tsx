@@ -2,7 +2,7 @@ import { useEffect, useRef, useState } from 'react'
 import { Link } from 'react-router-dom'
 import Mascot from '../components/brand/Mascot'
 import MathText from '../components/MathText'
-import { XP_PER_TRUE_FALSE, type OnFinish, type OnProgress } from '../features/games/catalog'
+import { XP_PER_TRUE_FALSE, type OnFinish, type OnItem, type OnProgress } from '../features/games/catalog'
 import { shuffle } from '../features/games/shuffle'
 import type { TrueFalseGame } from '../features/games/truefalse/types'
 import { play } from '../lib/sound'
@@ -18,9 +18,10 @@ interface TrueFalsePageProps {
   game: TrueFalseGame
   onFinish?: OnFinish
   onProgress?: OnProgress
+  onItem?: OnItem
 }
 
-export default function TrueFalsePage({ game, onFinish, onProgress }: TrueFalsePageProps) {
+export default function TrueFalsePage({ game, onFinish, onProgress, onItem }: TrueFalsePageProps) {
   const total = game.statements.length
   const limit = game.seconds * 1000
   const [phase, setPhase] = useState<Phase>('playing')
@@ -76,6 +77,7 @@ export default function TrueFalsePage({ game, onFinish, onProgress }: TrueFalseP
     let streak = 0
     for (let i = answers.length - 1; i >= 0 && answers[i].ok; i--) streak++
     play(ok ? 'ok' : 'wrong', streak)
+    onItem?.(current, ok)
     onProgress?.(answers.filter((a) => a.ok).length + (ok ? 1 : 0), answers.length + 1, total)
     flashTimer.current = window.setTimeout(() => {
       setFlash(null)

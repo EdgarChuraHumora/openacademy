@@ -2,7 +2,7 @@ import { useState } from 'react'
 import { Link } from 'react-router-dom'
 import Mascot from '../components/brand/Mascot'
 import { OPS, ROUND_LEVELS, apply, frac, isTarget, makeRound, nextStep, show, type Frac, type Op } from '../features/games/strategy/make24'
-import type { OnFinish, OnProgress } from '../features/games/catalog'
+import type { OnFinish, OnItem, OnProgress } from '../features/games/catalog'
 import { celebrate } from '../lib/confetti'
 import { useRecordGame } from '../lib/results'
 import { play, useMusic } from '../lib/sound'
@@ -18,9 +18,10 @@ interface Make24GameProps {
   hints?: boolean // en los retos no hay pistas
   onFinish: OnFinish
   onProgress?: OnProgress
+  onItem?: OnItem
 }
 
-export function Make24Game({ round, hints = true, onFinish, onProgress }: Make24GameProps) {
+export function Make24Game({ round, hints = true, onFinish, onProgress, onItem }: Make24GameProps) {
   const [current, setCurrent] = useState(0)
   const [slots, setSlots] = useState<Slot[]>(() => round[0].map((n) => frac(n)))
   const [history, setHistory] = useState<{ slots: Slot[]; line: string }[]>([])
@@ -67,6 +68,7 @@ export function Make24Game({ round, hints = true, onFinish, onProgress }: Make24
       const gained = hinted ? XP_WITH_HINT : XP_SOLVED
       setScore({ solved: score.solved + 1, xp: score.xp + gained })
       play('ok', 4)
+      onItem?.(current, true)
       onProgress?.(score.solved + 1, current + 1, total)
       setMessage(`¡24! +${gained} XP`)
     } else {
@@ -96,6 +98,7 @@ export function Make24Game({ round, hints = true, onFinish, onProgress }: Make24
   }
 
   function next() {
+    if (!solvedNow) onItem?.(current, false) // lo saltó
     if (current + 1 < total) {
       const index = current + 1
       setCurrent(index)

@@ -39,6 +39,9 @@ export type OnFinish = (score: number, total: number, xp: number) => void
 // En la sala de retos, cada juego avisa cómo va el jugador para mostrarlo a los demás
 export type OnProgress = (score: number, done: number, total: number) => void
 
+// En los retos del salón, avisa si acertó cada pregunta (por su posición en el juego)
+export type OnItem = (index: number, ok: boolean) => void
+
 export const XP_PER_PAIR = 5
 export const XP_PER_ORDER = 10 // si lo ordena bien al primer intento; si no, la mitad
 export const XP_PER_TRUE_FALSE = 3

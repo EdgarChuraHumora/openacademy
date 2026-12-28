@@ -2,7 +2,7 @@ import { useEffect, useRef, useState } from 'react'
 import { Link } from 'react-router-dom'
 import Mascot from '../components/brand/Mascot'
 import MathText from '../components/MathText'
-import { XP_PER_ROULETTE, type OnFinish, type OnProgress } from '../features/games/catalog'
+import { XP_PER_ROULETTE, type OnFinish, type OnItem, type OnProgress } from '../features/games/catalog'
 import Wheel from '../features/games/roulette/Wheel'
 import type { RouletteGame } from '../features/games/roulette/types'
 import { play, playSpin } from '../lib/sound'
@@ -13,7 +13,7 @@ const letters = ['A', 'B', 'C', 'D']
 const reduceMotion = typeof window !== 'undefined' && window.matchMedia('(prefers-reduced-motion: reduce)').matches
 const SPIN_MS = reduceMotion ? 300 : 3200
 
-export default function RoulettePage({ game, onFinish, onProgress }: { game: RouletteGame; onFinish?: OnFinish; onProgress?: OnProgress }) {
+export default function RoulettePage({ game, onFinish, onProgress, onItem }: { game: RouletteGame; onFinish?: OnFinish; onProgress?: OnProgress; onItem?: OnItem }) {
   const n = game.sectors.length
   const [rotation, setRotation] = useState(0)
   const [spinning, setSpinning] = useState(false)
@@ -49,6 +49,7 @@ export default function RoulettePage({ game, onFinish, onProgress }: { game: Rou
     setSelected(index)
     const ok = index === game.sectors[current].answerIndex
     play(ok ? 'ok' : 'wrong', results.filter(Boolean).length)
+    onItem?.(current, ok)
     onProgress?.(results.filter(Boolean).length + (ok ? 1 : 0), n - remaining.length + 1, n)
     setResults(results.map((r, i) => (i === current ? ok : r)))
   }

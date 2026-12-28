@@ -5,8 +5,9 @@ import ProductDuel from '../features/games/strategy/ProductDuel'
 import { replay, type OnlineMove, type Player as Side } from '../features/games/strategy/productGame'
 import { GROUP_GATES, topicLabel } from '../features/games/strategy/race'
 import type { Rival } from '../features/games/strategy/RaceTrack'
-import ChallengeGame, { GameSelect, TopicFilter, gameTitle, isTopic } from '../features/rooms/ChallengeGame'
+import ChallengeGame, { GameSelect, TopicFilter, gameTitle } from '../features/rooms/ChallengeGame'
 import Countdown from '../features/rooms/Countdown'
+import { isTopic } from '../features/rooms/items'
 import { DUEL, PLAYER_COLORS, RACE, emptyStanding, formatMs, rank, toRoundPlayers, type Round, type Standing } from '../features/rooms/round'
 import { useAuth } from '../lib/auth'
 import { celebrate } from '../lib/confetti'
@@ -70,7 +71,7 @@ export default function RoomPage() {
       const from = str(p.from, 40)
       if (!r || p.round !== r.id || from === now.current.me || !r.players.some((x) => x.id === from)) return
       if (event === 'avance') {
-        const s: Standing = { score: num(p.score, 0, 999), done: num(p.done, 0, 999), total: num(p.total, 0, 999), fin: p.fin === true, ms: num(p.ms, 0, 3_600_000), prog: num(p.prog, 0, 100) }
+        const s: Standing = { score: num(p.score, 0, 999), done: num(p.done, 0, 999), total: num(p.total, 0, 999), fin: p.fin === true, ms: num(p.ms, 0, 3_600_000), prog: num(p.prog, 0, 100), marks: '' }
         setStandings((all) => (all[from]?.fin ? all : { ...all, [from]: s }))
         const rival = rivals.current.get(from)
         if (rival) Object.assign(rival, { prog: s.prog, speed: num(p.speed, 0, 2), lane: num(p.lane, 0, 2, 1), at: performance.now(), done: s.fin })

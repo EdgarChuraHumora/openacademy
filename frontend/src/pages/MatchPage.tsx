@@ -2,7 +2,7 @@ import { useEffect, useState } from 'react'
 import { Link } from 'react-router-dom'
 import Mascot from '../components/brand/Mascot'
 import MathText from '../components/MathText'
-import { XP_PER_PAIR, type OnFinish, type OnProgress } from '../features/games/catalog'
+import { XP_PER_PAIR, type OnFinish, type OnItem, type OnProgress } from '../features/games/catalog'
 import type { MatchGame } from '../features/games/match/types'
 import { shuffle } from '../features/games/shuffle'
 import { play } from '../lib/sound'
@@ -18,7 +18,7 @@ function formatTime(ms: number) {
   return `${Math.floor(s / 60)}:${String(s % 60).padStart(2, '0')}`
 }
 
-export default function MatchPage({ game, onFinish, onProgress }: { game: MatchGame; onFinish?: OnFinish; onProgress?: OnProgress }) {
+export default function MatchPage({ game, onFinish, onProgress, onItem }: { game: MatchGame; onFinish?: OnFinish; onProgress?: OnProgress; onItem?: OnItem }) {
   const total = game.pairs.length
   const [round, setRound] = useState(() => newRound(total))
   const [matched, setMatched] = useState<number[]>([])
@@ -49,6 +49,7 @@ export default function MatchPage({ game, onFinish, onProgress }: { game: MatchG
       const next = [...matched, id]
       setMatched(next)
       play('ok', matched.length)
+      onItem?.(id, true)
       onProgress?.(Math.max(0, next.length - errors), next.length, total)
       if (next.length === total) {
         setEndedAt(Date.now())
@@ -57,6 +58,7 @@ export default function MatchPage({ game, onFinish, onProgress }: { game: MatchG
     } else {
       setErrors((e) => e + 1)
       play('wrong')
+      onItem?.(left, false)
       onProgress?.(Math.max(0, matched.length - errors - 1), matched.length, total)
       setWrong({ left, right })
       setTimeout(() => setWrong(null), 700)

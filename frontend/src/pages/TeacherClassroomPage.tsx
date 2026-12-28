@@ -187,6 +187,11 @@ export default function TeacherClassroomPage() {
         <button className="btn btn--ghost btn--small" onClick={copy}>{copied ? '¡Enlace copiado!' : 'Copiar enlace para unirse'}</button>
       </div>
 
+      <div className="games-links">
+        <Link to={`/salon/docente?aula=${room.id}`} className="ranking-link">🏫 Proyectar un reto</Link>
+        <Link to={`/docente/retos?aula=${room.id}`} className="ranking-link">📊 Retos de esta aula</Link>
+      </div>
+
       {error && <p className="auth__error" role="alert">{error}</p>}
 
       <h2 className="section-title">Tareas asignadas ({assigned.length})</h2>

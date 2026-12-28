@@ -2,7 +2,7 @@ import { useRef, useState } from 'react'
 import { Link } from 'react-router-dom'
 import Mascot from '../components/brand/Mascot'
 import MathText from '../components/MathText'
-import { XP_PER_DOMINO, type OnFinish, type OnProgress } from '../features/games/catalog'
+import { XP_PER_DOMINO, type OnFinish, type OnItem, type OnProgress } from '../features/games/catalog'
 import type { DominoGame } from '../features/games/domino/types'
 import { shuffle } from '../features/games/shuffle'
 import { play } from '../lib/sound'
@@ -12,7 +12,7 @@ function newHand(n: number) {
   return shuffle(n - 1).map((i) => i + 1)
 }
 
-export default function DominoPage({ game, onFinish, onProgress }: { game: DominoGame; onFinish?: OnFinish; onProgress?: OnProgress }) {
+export default function DominoPage({ game, onFinish, onProgress, onItem }: { game: DominoGame; onFinish?: OnFinish; onProgress?: OnProgress; onItem?: OnItem }) {
   const n = game.pairs.length
   const [chain, setChain] = useState(1) // fichas 0..chain-1 ya están en la mesa
   const [hand, setHand] = useState(() => newHand(n))
@@ -29,12 +29,14 @@ export default function DominoPage({ game, onFinish, onProgress }: { game: Domin
     if (k === chain) {
       setChain(chain + 1)
       play('ok', chain - 1)
+      onItem?.(chain - 1, true)
       onProgress?.(Math.max(0, chain - errors), chain, n - 1)
       if (chain + 1 === n) onFinish?.(Math.max(0, n - 1 - errors), n - 1, (n - 1) * XP_PER_DOMINO)
       setHand(hand.filter((h) => h !== k))
     } else {
       setErrors(errors + 1)
       play('wrong')
+      onItem?.(chain - 1, false)
       onProgress?.(Math.max(0, chain - 2 - errors), chain - 1, n - 1)
       setWrong(k)
       clearTimeout(wrongTimer.current)

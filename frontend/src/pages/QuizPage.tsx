@@ -3,7 +3,7 @@ import { Link } from 'react-router-dom'
 import Mascot from '../components/brand/Mascot'
 import MathText from '../components/MathText'
 import type { Quiz } from '../features/games/quiz/types'
-import type { OnProgress } from '../features/games/catalog'
+import type { OnItem, OnProgress } from '../features/games/catalog'
 import { shuffle } from '../features/games/shuffle'
 import { play } from '../lib/sound'
 
@@ -17,9 +17,10 @@ interface QuizPageProps {
   exitLabel?: string
   onFinish?: (score: number, total: number, xp: number) => void
   onProgress?: OnProgress // si está, es un reto: no hay pistas
+  onItem?: OnItem
 }
 
-export default function QuizPage({ quiz, exitTo = '/juegos', exitLabel = 'Volver a juegos', onFinish, onProgress }: QuizPageProps) {
+export default function QuizPage({ quiz, exitTo = '/juegos', exitLabel = 'Volver a juegos', onFinish, onProgress, onItem }: QuizPageProps) {
   const [current, setCurrent] = useState(0)
   const [selected, setSelected] = useState<number | null>(null)
   const [score, setScore] = useState(0)
@@ -81,6 +82,7 @@ export default function QuizPage({ quiz, exitTo = '/juegos', exitLabel = 'Volver
     const ok = index === question.answerIndex
     play(ok ? 'ok' : 'wrong', streak)
     setStreak(ok ? streak + 1 : 0)
+    onItem?.(current, ok)
     onProgress?.(score + (ok ? 1 : 0), current + 1, total)
     if (ok) {
       setScore((s) => s + 1)

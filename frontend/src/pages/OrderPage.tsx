@@ -2,7 +2,7 @@ import { useState } from 'react'
 import { Link } from 'react-router-dom'
 import Mascot from '../components/brand/Mascot'
 import MathText from '../components/MathText'
-import { XP_PER_ORDER, type OnFinish, type OnProgress } from '../features/games/catalog'
+import { XP_PER_ORDER, type OnFinish, type OnItem, type OnProgress } from '../features/games/catalog'
 import type { OrderGame, OrderProblem } from '../features/games/order/types'
 import { shuffle } from '../features/games/shuffle'
 import { play } from '../lib/sound'
@@ -14,7 +14,7 @@ function mixed(n: number) {
   return order
 }
 
-export default function OrderPage({ game, onFinish, onProgress }: { game: OrderGame; onFinish?: OnFinish; onProgress?: OnProgress }) {
+export default function OrderPage({ game, onFinish, onProgress, onItem }: { game: OrderGame; onFinish?: OnFinish; onProgress?: OnProgress; onItem?: OnItem }) {
   const total = game.problems.length
   const [index, setIndex] = useState(0)
   const [xp, setXp] = useState(0)
@@ -26,6 +26,7 @@ export default function OrderPage({ game, onFinish, onProgress }: { game: OrderG
     const newFirst = firstTry + (onFirstTry ? 1 : 0)
     setXp(newXp)
     setFirstTry(newFirst)
+    onItem?.(index, onFirstTry)
     onProgress?.(newFirst, index + 1, total)
     if (index + 1 < total) setIndex(index + 1)
     else {

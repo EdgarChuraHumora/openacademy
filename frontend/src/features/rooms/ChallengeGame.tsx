@@ -1,17 +1,15 @@
 import { useEffect, useMemo, useState } from 'react'
-import { games, type OnFinish, type OnProgress } from '../games/catalog'
+import { games, type OnFinish, type OnItem, type OnProgress } from '../games/catalog'
 import { strategyGames } from '../games/strategy/list'
 import { makeRound } from '../games/strategy/make24'
-import { mix, seeded, topicLabel, type Race, type Topic } from '../games/strategy/race'
+import { seeded, topicLabel, type Race, type Topic } from '../games/strategy/race'
 import RaceTrack, { type GroupRace } from '../games/strategy/RaceTrack'
-import { LEVELS } from '../games/strategy/unknown'
 import TemplateGame from '../games/TemplateGame'
 import { fetchGame, type UserGame } from '../../lib/userGames'
 import { Make24Game } from '../../pages/Make24Page'
 import { UnknownChallenge } from '../../pages/UnknownPuzzlePage'
+import { isTopic, puzzleLevels } from './items'
 import { DUEL, MAKE24, PUZZLE, RACE } from './round'
-
-export const isTopic = (t: string): t is Topic => t in topicLabel
 
 // Juegos de plantilla (de OpenAcademy o creados por docentes): se cargan por su id
 function useGameById(id: string) {
@@ -38,24 +36,21 @@ interface ChallengeGameProps {
   onRaceOver: (race: Race, ms: number) => void
   onProgress: OnProgress
   onFinish: OnFinish
+  onItem?: OnItem
 }
 
 // La parte de un reto que juega cada uno en su pantalla (en las salas y en el salón completo).
 // El duelo de Cuatro en línea va aparte, porque es por turnos.
-export default function ChallengeGame({ game, topic, seed, race, raceCountdown = true, onRaceOver, onProgress, onFinish }: ChallengeGameProps) {
+export default function ChallengeGame({ game, topic, seed, race, raceCountdown = true, onRaceOver, onProgress, onFinish, onItem }: ChallengeGameProps) {
   const template = useGameById(game)
   // Los retos con números al azar se arman una sola vez
   const numbers24 = useMemo(() => (game === MAKE24 ? makeRound(seeded(seed)) : []), [game, seed])
-  const levels = useMemo(
-    // Cuatro niveles distintos, del más fácil al más difícil
-    () => (game === PUZZLE ? mix(LEVELS.map((_, i) => i).slice(2), seeded(seed)).slice(0, 4).sort((a, b) => a - b) : []),
-    [game, seed],
-  )
+  const levels = useMemo(() => (game === PUZZLE ? puzzleLevels(seed) : []), [game, seed])
 
-  if (game === RACE) return <RaceTrack topic={isTopic(topic) ? topic : 'tablas'} group={{ ...race, seed }} countdown={raceCountdown} onOver={onRaceOver} />
-  if (game === MAKE24) return <Make24Game round={numbers24} hints={false} onProgress={onProgress} onFinish={onFinish} />
-  if (game === PUZZLE) return <UnknownChallenge levels={levels} onProgress={onProgress} onFinish={onFinish} />
-  if (template) return <TemplateGame game={template} onProgress={onProgress} onFinish={onFinish} />
+  if (game === RACE) return <RaceTrack topic={isTopic(topic) ? topic : 'tablas'} group={{ ...race, seed, onItem }} countdown={raceCountdown} onOver={onRaceOver} />
+  if (game === MAKE24) return <Make24Game round={numbers24} hints={false} onProgress={onProgress} onFinish={onFinish} onItem={onItem} />
+  if (game === PUZZLE) return <UnknownChallenge levels={levels} onProgress={onProgress} onFinish={onFinish} onItem={onItem} />
+  if (template) return <TemplateGame game={template} onProgress={onProgress} onFinish={onFinish} onItem={onItem} />
   return <p className="muted center">{template === null ? 'Ese juego ya no está disponible.' : 'Cargando juego…'}</p>
 }
 

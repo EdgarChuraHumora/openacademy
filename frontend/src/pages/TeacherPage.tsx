@@ -111,6 +111,14 @@ export default function TeacherPage() {
         </div>
       </Link>
 
+      <Link to="/docente/retos" className="classroom-card">
+        <span className="tile tile--yellow" aria-hidden="true">📊</span>
+        <div>
+          <strong>Historial de retos del salón</strong>
+          <p className="muted">Resultados, lo que más costó y cómo va cada alumno</p>
+        </div>
+      </Link>
+
       <h2 className="section-title">Crear un juego</h2>
       <div className="create-grid">
         <Link to="/docente/nuevo?tipo=quiz" className="create-card">

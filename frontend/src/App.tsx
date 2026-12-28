@@ -32,6 +32,8 @@ const ProductGamePage = lazy(() => import('./pages/ProductGamePage'))
 const Make24Page = lazy(() => import('./pages/Make24Page'))
 const RacePage = lazy(() => import('./pages/RacePage'))
 const RoomPage = lazy(() => import('./pages/RoomPage'))
+const SalonHistoryPage = lazy(() => import('./pages/SalonHistoryPage'))
+const SalonRoundPage = lazy(() => import('./pages/SalonHistoryPage').then((m) => ({ default: m.SalonRoundPage })))
 const SalonPage = lazy(() => import('./pages/SalonPage'))
 const SalonTeacherPage = lazy(() => import('./pages/SalonTeacherPage'))
 const UnknownPuzzlePage = lazy(() => import('./pages/UnknownPuzzlePage'))
@@ -77,6 +79,8 @@ export default function App() {
         <Route path="/admin" element={<Lazy><AdminPage /></Lazy>} />
         <Route path="/docente/nuevo" element={<Lazy><GameEditorPage /></Lazy>} />
         <Route path="/docente/editar/:id" element={<Lazy><GameEditorPage /></Lazy>} />
+        <Route path="/docente/retos" element={<Lazy><SalonHistoryPage /></Lazy>} />
+        <Route path="/docente/retos/:id" element={<Lazy><SalonRoundPage /></Lazy>} />
         <Route path="/docente/aulas" element={<Lazy><TeacherClassroomsPage /></Lazy>} />
         <Route path="/docente/aulas/:id" element={<Lazy><TeacherClassroomPage /></Lazy>} />
         <Route path="/aulas" element={<Lazy><MyClassroomsPage /></Lazy>} />

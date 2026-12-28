@@ -1234,3 +1234,15 @@ a.adv-stage:active { transform: translateY(3px); box-shadow: none; }
   .salon-play { grid-template-columns: 1fr 320px; }
 }
 .pg-rules { text-align: left; }
+.hard-items { list-style: none; margin: 0; padding: 0; display: grid; gap: 14px; text-align: left; }
+.hard-items li { display: grid; grid-template-columns: 1fr auto; gap: 4px 12px; align-items: center; }
+.hard-items__text { grid-column: 1 / -1; font-weight: 700; overflow-wrap: anywhere; }
+.hard-items__bar { height: 10px; border-radius: 10px; background: #ffd3dc; overflow: hidden; }
+.hard-items__bar span { display: block; height: 100%; background: var(--green); }
+.hard-items__count { font-size: 0.85rem; font-weight: 700; color: var(--muted); white-space: nowrap; }
+.salon-review { width: 100%; max-width: 900px; margin: 0 auto; }
+.salon-review .hard-items__text { font-size: 1.35rem; }
+.salon-review .hard-items__count { font-size: 1.05rem; }
+.salon-warning { margin: 0; padding: 8px 12px; border-radius: 12px; background: #fff3cc; font-weight: 700; font-size: 0.95rem; }
+.salon-warning a { color: var(--primary); text-decoration: underline; }
+.round-pct { min-width: 3.6rem; text-align: center; font-family: var(--font-title); font-size: 1.25rem; }

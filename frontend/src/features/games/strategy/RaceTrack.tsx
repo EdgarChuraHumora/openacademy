@@ -34,6 +34,7 @@ export interface GroupRace {
   color: string
   rivals: () => Rival[]
   onState: (state: { prog: number; speed: number; lane: number; score: number; done: number }) => void
+  onItem?: (gate: number, ok: boolean) => void // si acertó cada puerta
 }
 
 // Entre un aviso y otro se calcula por dónde va cada rival, sin pasarse de la siguiente puerta
@@ -322,6 +323,7 @@ export default function RaceTrack({ topic, group, countdown = true, onOver }: Ra
       const e = race.event
       if (!e || e.id === seenEvent) return
       seenEvent = e.id
+      if (e.kind === 'ok' || e.kind === 'wrong') latest.current.group?.onItem?.(race.gates - 1, e.kind === 'ok')
       if (e.kind === 'ok') {
         play('ok', race.streak - 1)
         burst(['#22c55e', '#ffc93c', '#ffffff'], 18)

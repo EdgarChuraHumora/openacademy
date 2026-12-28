@@ -54,6 +54,7 @@ export default function SalonPage() {
   const [playingRound, setPlayingRound] = useState(0) // ronda que ya empezó
   const [mine, setMine] = useState<{ round: number; score: number; total: number } | null>(null) // mi resultado
   const goAt = useRef(0)
+  const marks = useRef<string[]>([]) // cómo me fue en cada pregunta: cuenta el primer intento
 
   const { me, status, error, state, enter, leave, progress } = useSalonStudent(setOrder)
   const myName = name ?? profile?.display_name.slice(0, NAME_MAX) ?? ''
@@ -69,6 +70,7 @@ export default function SalonPage() {
   const seenRound = useRef(0)
   if (state?.phase === 'juego' && seenRound.current !== state.round) {
     seenRound.current = state.round
+    marks.current = []
     goAt.current = performance.now() - state.elapsed
   }
 
@@ -131,11 +133,12 @@ export default function SalonPage() {
   )
 
   const done = mine?.round === state.round
+  const marksText = () => Array.from(marks.current, (m) => m ?? '-').join('').slice(0, 100)
   if (state.phase === 'juego' && !done) {
     const finish = (score: number, total: number, xp: number) => {
       const ms = performance.now() - goAt.current
       setMine({ round: state.round, score, total })
-      progress({ score, done: total, total, fin: true, ms }, true)
+      progress({ score, done: total, total, fin: true, ms, marks: marksText() }, true)
       if (total > 0) record(`juego:${state.game}`, score, total, xp)
     }
     return (
@@ -149,10 +152,11 @@ export default function SalonPage() {
             game={state.game}
             topic={state.topic}
             seed={state.seed}
-            race={{ name: myName, color, rivals: () => [], onState: ({ score, done: gates }) => progress({ score, done: gates, total: GROUP_GATES }) }}
+            race={{ name: myName, color, rivals: () => [], onState: ({ score, done: gates }) => progress({ score, done: gates, total: GROUP_GATES, marks: marksText() }) }}
             raceCountdown={false}
             onRaceOver={(race) => finish(race.correct, race.gates, race.correct * 3 + 15)}
-            onProgress={(score, hechos, total) => progress({ score, done: hechos, total })}
+            onItem={(i, ok) => (marks.current[i] ??= ok ? '1' : '0')}
+            onProgress={(score, hechos, total) => progress({ score, done: hechos, total, marks: marksText() })}
             onFinish={finish}
           />
         )}

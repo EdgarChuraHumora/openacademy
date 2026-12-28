@@ -15,7 +15,7 @@ import {
   type Side,
   type Term,
 } from '../features/games/strategy/unknown'
-import type { OnFinish, OnProgress } from '../features/games/catalog'
+import type { OnFinish, OnItem, OnProgress } from '../features/games/catalog'
 import { confetti } from '../lib/confetti'
 import { useRecordGame } from '../lib/results'
 import { play as playSound, useMusic } from '../lib/sound'
@@ -209,7 +209,7 @@ function Level({ index, best, onDone, onNext, onExit, challenge }: LevelProps) {
 }
 
 // En un reto todos resuelven los mismos 4 niveles y gana quien junta más estrellas
-export function UnknownChallenge({ levels, onFinish, onProgress }: { levels: number[]; onFinish: OnFinish; onProgress?: OnProgress }) {
+export function UnknownChallenge({ levels, onFinish, onProgress, onItem }: { levels: number[]; onFinish: OnFinish; onProgress?: OnProgress; onItem?: OnItem }) {
   const [step, setStep] = useState(0)
   const [won, setWon] = useState(0)
   const total = levels.length * 3
@@ -222,6 +222,7 @@ export function UnknownChallenge({ levels, onFinish, onProgress }: { levels: num
       challenge={`Puzle ${step + 1} de ${levels.length}`}
       onDone={(stars) => {
         setWon(won + stars)
+        onItem?.(step, stars >= 2) // una estrella: dio muchas vueltas
         onProgress?.(won + stars, (step + 1) * 3, total)
         // El reto termina al resolver el último
         if (step + 1 === levels.length) onFinish(won + stars, total, (won + stars) * XP_PER_STAR)

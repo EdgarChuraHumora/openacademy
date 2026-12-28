@@ -5,11 +5,11 @@ import OrderPage from '../../pages/OrderPage'
 import QuizPage from '../../pages/QuizPage'
 import RoulettePage from '../../pages/RoulettePage'
 import TrueFalsePage from '../../pages/TrueFalsePage'
-import type { GameEntry, OnFinish, OnProgress } from './catalog'
+import type { GameEntry, OnFinish, OnItem, OnProgress } from './catalog'
 
 // Abre un juego con la pantalla de su plantilla
-export default function TemplateGame({ game, onFinish, onProgress }: { game: GameEntry; onFinish: OnFinish; onProgress?: OnProgress }) {
-  const props = { onFinish, onProgress }
+export default function TemplateGame({ game, onFinish, onProgress, onItem }: { game: GameEntry; onFinish: OnFinish; onProgress?: OnProgress; onItem?: OnItem }) {
+  const props = { onFinish, onProgress, onItem }
   if (game.kind === 'match') return <MatchPage game={game} {...props} />
   if (game.kind === 'order') return <OrderPage game={game} {...props} />
   if (game.kind === 'truefalse') return <TrueFalsePage game={game} {...props} />

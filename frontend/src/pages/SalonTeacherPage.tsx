@@ -4,15 +4,23 @@ import { Link, useSearchParams } from 'react-router-dom'
 import Logo from '../components/brand/Logo'
 import Mascot from '../components/brand/Mascot'
 import SoundButtons from '../components/layout/SoundButtons'
+import { games } from '../features/games/catalog'
 import { topicLabel } from '../features/games/strategy/race'
-import { GameSelect, TopicFilter, gameTitle, isTopic } from '../features/rooms/ChallengeGame'
+import { GameSelect, TopicFilter, gameTitle } from '../features/rooms/ChallengeGame'
+import HardItems from '../features/rooms/HardItems'
+import { hardest, isTopic, itemLabels, tally } from '../features/rooms/items'
 import { DUEL, RACE, emptyStanding, formatMs, rank, studentColor, type RoundPlayer, type Standing } from '../features/rooms/round'
+import { useAuth } from '../lib/auth'
+import type { Classroom } from '../lib/classrooms'
 import { celebrate } from '../lib/confetti'
 import { downloadCsv } from '../lib/csv'
 import { NAME_MAX, newCode, num, str } from '../lib/room'
 import { MAX_STUDENTS, salonUrl, useSalonTeacher, useWakeLock, type SalonPhase } from '../lib/salon'
+import { saveRound } from '../lib/salonHistory'
 import { play, setMusicRate, useMusic } from '../lib/sound'
+import { supabase } from '../lib/supabase'
 import { usePublishedGames } from '../lib/userGames'
+import { useIsTeacher } from './TeacherPage'
 
 const SAVE_KEY = 'oa-salon-docente'
 const COUNTDOWN = 4000
@@ -33,9 +41,10 @@ interface Salon {
   phase: Exclude<SalonPhase, 'cerrada'>
   round: { id: number; seed: number; game: string; topic: string; goAt: number; limit: number } | null
   standings: Record<string, Standing>
+  room: string // aula donde se guardan los resultados ('' = sin aula)
 }
 
-const newSalon = (): Salon => ({ code: newCode(5), students: [], out: [], closed: false, phase: 'espera', round: null, standings: {} })
+const newSalon = (room = ''): Salon => ({ room, code: newCode(5), students: [], out: [], closed: false, phase: 'espera', round: null, standings: {} })
 
 // Si el docente recarga la página sin querer, puede continuar donde estaba
 function savedSalon(): Salon | null {
@@ -74,6 +83,7 @@ export default function SalonTeacherPage() {
 }
 
 function Welcome({ onOpen }: { onOpen: (salon: Salon) => void }) {
+  const [params] = useSearchParams()
   const [saved] = useState(savedSalon)
   return (
     <main className="salon salon--welcome">
@@ -82,7 +92,7 @@ function Welcome({ onOpen }: { onOpen: (salon: Salon) => void }) {
         <Mascot size={130} mood="celebrate" />
         <h1>🏫 Reto para todo el salón</h1>
         <p className="muted">Proyecta esta pantalla. Hasta {MAX_STUDENTS} alumnos juegan a la vez, cada uno en su celular y sin necesidad de cuenta.</p>
-        <button className="btn btn--green" onClick={() => onOpen(newSalon())}>Abrir el salón</button>
+        <button className="btn btn--green" onClick={() => onOpen(newSalon(params.get('aula') ?? ''))}>Abrir el salón</button>
         {saved && saved.students.length > 0 && (
           <button className="btn btn--ghost" onClick={() => onOpen(saved)}>Continuar con la sala {saved.code} ({saved.students.length} alumnos)</button>
         )}
@@ -112,6 +122,12 @@ function Board({ initial, onClose }: { initial: Salon; onClose: () => void }) {
   const [limit, setLimit] = useState(initial.round?.limit ?? 300)
   const [now, setNow] = useState(() => Date.now())
   const [shown, setShown] = useState(3) // puestos del podio que ya se revelaron
+  const [review, setReview] = useState(false) // panel con lo que más costó
+  const [saved, setSaved] = useState<'no' | 'guardando' | 'guardado' | 'error'>('no')
+  const [rooms, setRooms] = useState<Classroom[] | null>(null) // null = aún cargando
+  const room = salon.room ?? ''
+  const { session } = useAuth()
+  const isTeacher = useIsTeacher()
   const [everyone, setEveryone] = useState(false) // al proyectar se muestran solo los 10 primeros, para no exponer a los últimos
   const screen = useRef<HTMLElement>(null)
   const latest = useRef(salon)
@@ -146,6 +162,7 @@ function Board({ initial, onClose }: { initial: Salon; onClose: () => void }) {
       const s: Standing = {
         score: num(p.score, 0, total), done: num(p.done, 0, total), total, fin: p.fin === true,
         ms: num(p.ms, 0, 3_600_000), prog: num(p.done, 0, total),
+        marks: /^[01-]{1,100}$/.test(str(p.marks, 100)) ? str(p.marks, 100) : '',
       }
       const r = latest.current.round
       if (!r || p.round !== r.id || latest.current.phase !== 'juego') return
@@ -225,6 +242,8 @@ function Board({ initial, onClose }: { initial: Salon; onClose: () => void }) {
     const champion = best && best.s.score > 0 ? best.player.id : ''
     setShown(0)
     setEveryone(false)
+    setReview(false)
+    setSaved('no')
     setSalon({ ...s, phase: 'final', students: s.students.map((x) => (x.id === champion ? { ...x, wins: x.wins + 1 } : x)) })
   }, [])
 
@@ -236,6 +255,49 @@ function Board({ initial, onClose }: { initial: Salon; onClose: () => void }) {
     const t = window.setTimeout(end, timeUp ? 0 : 1500)
     return () => clearTimeout(t)
   }, [allDone, timeUp, end])
+
+  // ---------- Guardar y repasar ----------
+  useEffect(() => {
+    if (!supabase || !session || !isTeacher) return
+    supabase
+      .from('classrooms')
+      .select('*')
+      .eq('owner_id', session.user.id)
+      .order('created_at', { ascending: false })
+      .then(({ data }) => setRooms((data as Classroom[]) ?? []))
+  }, [session, isTeacher])
+
+  // Cómo le fue al salón en cada pregunta
+  const items = useMemo(() => {
+    if (phase !== 'final' || !round) return []
+    const template = [...games, ...teacherGames].find((g) => g.id === round.game)
+    return tally(itemLabels(round.game, round.topic, round.seed, template), Object.values(standings))
+  }, [phase, round, standings, teacherGames])
+  const hard = hardest(items)
+
+  // Quien entró pero nunca jugó no cuenta como 0 en los promedios
+  const played = table.filter(({ s }) => s.total > 0)
+  const roomName = rooms?.find((r) => r.id === room)?.name
+
+  async function save() {
+    if (!round || played.length === 0) return
+    setSaved('guardando')
+    const ok = await saveRound({
+      classroom_id: roomName ? room : null,
+      round_key: round.id,
+      game_id: round.game,
+      title: title(round.game, round.topic).slice(0, 120),
+      results: played.map(({ player, s }) => ({ name: player.name, score: s.score, total: s.total, fin: s.fin, ms: Math.round(s.ms) })),
+      items: items.filter((x) => x.ok + x.bad > 0),
+    })
+    setSaved(ok ? 'guardado' : 'error')
+  }
+  // Con cuenta de docente se guarda solo al terminar cada ronda
+  const canSave = phase === 'final' && isTeacher && rooms !== null && played.length > 0
+  useEffect(() => {
+    if (canSave && saved === 'no') save()
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [canSave, saved])
 
   // Cada 4 segundos, cada alumno se entera de en qué puesto va
   useEffect(() => {
@@ -340,6 +402,17 @@ function Board({ initial, onClose }: { initial: Salon; onClose: () => void }) {
                   <button key={s} className={`filter ${limit === s ? 'filter--active' : ''}`} onClick={() => setLimit(s)}>{s ? `${s / 60} min` : 'Sin límite'}</button>
                 ))}
               </div>
+              {isTeacher ? (
+                <label className="field">
+                  Guardar los resultados en
+                  <select value={room} onChange={(e) => setSalon((s) => ({ ...s, room: e.target.value }))}>
+                    <option value="">Mi historial, sin aula</option>
+                    {rooms?.map((r) => <option key={r.id} value={r.id}>🏫 {r.name}</option>)}
+                  </select>
+                </label>
+              ) : (
+                <p className="salon-warning">⚠️ {session ? 'Tu cuenta no es de docente' : 'No iniciaste sesión'}: los resultados no se guardarán. {!session && <Link to="/login">Iniciar sesión</Link>}</p>
+              )}
               <button className="btn btn--green" disabled={students.length === 0 || link !== 'conectado'} onClick={start}>
                 {students.length === 0 ? 'Esperando a los alumnos…' : `¡Empezar! (${students.length} ${students.length === 1 ? 'alumno' : 'alumnos'})`}
               </button>
@@ -420,7 +493,27 @@ function Board({ initial, onClose }: { initial: Salon; onClose: () => void }) {
               })}
             </div>
           )}
+          {shown >= 3 && played.length > 0 && (
+            <p className="center" role="status">
+              {!isTeacher ? (
+                <span className="salon-warning">⚠️ No se guardó: {session ? 'tu cuenta no es de docente' : 'no iniciaste sesión'}. Puedes descargar los resultados.</span>
+              ) : saved === 'guardado' ? (
+                <span className="status status--ok">✓ Guardado en tu historial{roomName ? ` (${roomName})` : ''}</span>
+              ) : saved === 'error' ? (
+                <button className="btn btn--red btn--small" onClick={save}>No se pudo guardar. Reintentar</button>
+              ) : (
+                <span className="muted">Guardando…</span>
+              )}
+            </p>
+          )}
+          {review && hard.length > 0 && (
+            <div className="card salon-review">
+              <h2>📋 Lo que más nos costó</h2>
+              <HardItems items={hard} />
+            </div>
+          )}
           <div className="salon-actions">
+            {hard.length > 0 && <button className="btn btn--yellow" disabled={shown < 3} onClick={() => setReview(!review)}>{review ? 'Ocultar el repaso' : '📋 Repasar lo que más costó'}</button>}
             <button className="btn btn--green" disabled={students.length === 0} onClick={start}>🔁 Otra ronda</button>
             <button className="btn" onClick={() => setSalon((s) => ({ ...s, phase: 'espera' }))}>Elegir otro juego</button>
             <button

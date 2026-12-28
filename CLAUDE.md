@@ -74,6 +74,7 @@ frontend/
     features/games/TemplateGame.tsx  abre un juego de plantilla según su tipo (lo usan GamePage y RoomPage)
     features/rooms/round.ts  ronda de un reto: colores, avance de cada jugador y orden de llegada
     features/rooms/ChallengeGame.tsx  la parte que juega cada uno en un reto (salas y salón), GameSelect; Countdown.tsx
+    features/rooms/items.ts  texto de cada pregunta de un reto y cuántos acertaron (tally, hardest); HardItems.tsx las muestra
     features/academy/      types.ts, courses.ts (Curso → Unidad → Clase, contenido de prueba), algebraUnit2.ts, algebraUnit3.ts
     features/teacher/      editorShared.tsx (partes comunes) y un editor por plantilla (Quiz, Match, TrueFalse, Order, Classify, Domino, Roulette)
     features/lab/          balance/ (balanza de ecuaciones), fractions/ (tiras), geoboard/ (geoplano)
@@ -87,11 +88,12 @@ frontend/
     lib/confetti.ts        confetti() y celebrate(bien): final de cada juego
     lib/room.ts            useRoom: salas de retos con Supabase Realtime (validar siempre lo que llega con num y str)
     lib/salon.ts           reto del salón: el alumno escribe solo al docente (httpSend) y el docente avisa a todos
+    lib/salonHistory.ts    retos del salón guardados (tabla salon_rounds): guardar, leer, borrar y progreso por alumno
     lib/csv.ts             descargar tablas para Excel
     lib/classrooms.ts      aulas: tipos y consultas (tablas classrooms, classroom_members, classroom_games)
     pages/                 HomePage, GamesPage, QuizPage, AcademyPage, ProfilePage, LoginPage,
                            LabPage, BalancePage, FractionStripsPage, GeoboardPage,
-                           GamePage (portada: jugar solo o retar), RoomPage (/reto: sala de retos), SalonTeacherPage (/salon/docente: pantalla para proyectar) y SalonPage (/salon: celular del alumno), MatchPage, OrderPage, TrueFalsePage, ClassifyPage, DominoPage, RoulettePage,
+                           GamePage (portada: jugar solo o retar), RoomPage (/reto: sala de retos), SalonTeacherPage (/salon/docente: pantalla para proyectar) y SalonPage (/salon: celular del alumno), SalonHistoryPage (/docente/retos y /docente/retos/:id: historial del docente), MatchPage, OrderPage, TrueFalsePage, ClassifyPage, DominoPage, RoulettePage,
                            CoursePage, LessonPage, AcademyPracticePage (Academia), RankingPage,
                            TeacherPage (panel docente) y GameEditorPage (elige el editor según el tipo), AdminPage (roles),
                            TeacherClassroomsPage y TeacherClassroomPage (aulas del docente), MyClassroomsPage y ClassroomPage (aulas del alumno),
@@ -148,3 +150,4 @@ El código ya está en GitHub (`EdgarChuraHumora/openacademy`). Ver `docs/PLAN.m
 - Debe sentirse como juego: gana quien calcula y piensa mejor, no quien contesta un cuestionario con adornos (criterio de Edgar).
 - Debe tener sonido: `play('ok', racha)`, `play('wrong')`, `useMusic(...)` y `celebrate(...)` al terminar.
 - Debe poder jugarse solo y en reto: recibe `onFinish(aciertos, total, xp)` y `onProgress(aciertos, hechos, total)`; en un reto todos reciben lo mismo (usar `seeded(semilla)`) y no hay pistas.
+- Debe avisar con `onItem(posición, acertó)` cada pregunta, antes de `onProgress`, y tener su texto en `itemLabels` (`features/rooms/items.ts`): así el docente ve qué costó más en el reto del salón.
