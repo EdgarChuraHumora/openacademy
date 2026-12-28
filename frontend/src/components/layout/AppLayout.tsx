@@ -16,7 +16,7 @@ export default function AppLayout() {
   }, [pathname])
 
   // Sonido suave al tocar botones, solo en los juegos y la Aventura
-  const inGames = /^\/(juegos|aventura|reto)/.test(pathname)
+  const inGames = /^\/(juegos|aventura|reto|salon)/.test(pathname)
   function tapSound(e: MouseEvent<HTMLElement>) {
     if (inGames && (e.target as HTMLElement).closest('.btn, .filter, .link-btn')) play('tap')
   }

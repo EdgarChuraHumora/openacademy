@@ -1,28 +1,23 @@
 import { useEffect, useMemo, useRef, useState, type FormEvent } from 'react'
-import { Link, useSearchParams } from 'react-router-dom'
+import { Link, useNavigate, useSearchParams } from 'react-router-dom'
 import Mascot from '../components/brand/Mascot'
-import { games } from '../features/games/catalog'
-import { strategyGames } from '../features/games/strategy/list'
-import { makeRound } from '../features/games/strategy/make24'
 import ProductDuel from '../features/games/strategy/ProductDuel'
 import { replay, type OnlineMove, type Player as Side } from '../features/games/strategy/productGame'
-import { GROUP_GATES, mix, seeded, topicLabel, type Topic } from '../features/games/strategy/race'
-import RaceTrack, { type Rival } from '../features/games/strategy/RaceTrack'
-import { LEVELS } from '../features/games/strategy/unknown'
-import TemplateGame from '../features/games/TemplateGame'
-import { DUEL, MAKE24, PLAYER_COLORS, PUZZLE, RACE, emptyStanding, formatMs, rank, toRoundPlayers, type Round, type Standing } from '../features/rooms/round'
+import { GROUP_GATES, topicLabel } from '../features/games/strategy/race'
+import type { Rival } from '../features/games/strategy/RaceTrack'
+import ChallengeGame, { GameSelect, TopicFilter, gameTitle, isTopic } from '../features/rooms/ChallengeGame'
+import Countdown from '../features/rooms/Countdown'
+import { DUEL, PLAYER_COLORS, RACE, emptyStanding, formatMs, rank, toRoundPlayers, type Round, type Standing } from '../features/rooms/round'
 import { useAuth } from '../lib/auth'
 import { celebrate } from '../lib/confetti'
 import { useRecordGame } from '../lib/results'
 import { MAX_PLAYERS, NAME_MAX, isRoomCode, num, roomUrl, str, useRoom } from '../lib/room'
+import { isSalonCode } from '../lib/salon'
 import { play, useMusic } from '../lib/sound'
-import { fetchGame, usePublishedGames, type UserGame } from '../lib/userGames'
-import { Make24Game } from './Make24Page'
-import { UnknownChallenge } from './UnknownPuzzlePage'
+import { usePublishedGames } from '../lib/userGames'
 
 const NAME_KEY = 'oa-nombre-reto'
 const medals = ['🥇', '🥈', '🥉']
-const isTopic = (t: string): t is Topic => t in topicLabel
 
 function savedName() {
   try {
@@ -35,43 +30,11 @@ function savedName() {
 // Los rivales que ve la carrera: se guardan fuera del estado para no redibujar toda la pantalla
 type RivalMap = Map<string, Rival>
 
-// Cuenta regresiva para que todos empiecen a la vez (la carrera tiene la suya)
-function Countdown({ onGo }: { onGo: () => void }) {
-  const [n, setN] = useState(3)
-  const go = useRef(onGo)
-  go.current = onGo
-  useEffect(() => {
-    play('count')
-    const t = window.setTimeout(() => {
-      if (n > 1) return setN(n - 1)
-      play('go')
-      go.current()
-    }, 800)
-    return () => clearTimeout(t)
-  }, [n])
-  return <div className="room-count"><strong key={n}>{n}</strong></div>
-}
-
-// Juegos de plantilla (de OpenAcademy o creados por docentes): se cargan por su id
-function useGameById(id: string) {
-  const builtIn = games.find((g) => g.id === id)
-  const own = strategyGames.some((g) => g.id === id)
-  const [loaded, setLoaded] = useState<{ id: string; game: UserGame | null } | null>(null)
-  useEffect(() => {
-    if (!id || builtIn || own) return
-    let active = true
-    fetchGame(id).then((game) => active && setLoaded({ id, game }))
-    return () => {
-      active = false
-    }
-  }, [id, builtIn, own])
-  return builtIn ?? (loaded?.id === id ? loaded.game : undefined)
-}
-
 export default function RoomPage() {
   const [params, setParams] = useSearchParams()
   const { profile } = useAuth()
   const record = useRecordGame()
+  const navigate = useNavigate()
   const teacherGames = usePublishedGames()
 
   const [name, setName] = useState(savedName) // null = todavía no lo escribió: se usa el del perfil
@@ -122,18 +85,8 @@ export default function RoomPage() {
 
   const host = players[0]
   const isHost = host?.id === me
-  const strategy = strategyGames.find((g) => g.id === game)
-  const playingGame = useGameById(round?.game ?? '')
-  const chosenTitle = strategy?.title ?? [...games, ...teacherGames].find((g) => g.id === game)?.title ?? 'Juego'
+  const chosenTitle = gameTitle(game, teacherGames)
   const present = useMemo(() => new Set(players.map((p) => p.id)), [players])
-
-  // Retos con números al azar: se arman una sola vez por ronda, iguales para todos
-  const numbers24 = useMemo(() => (round?.game === MAKE24 ? makeRound(seeded(round.seed)) : []), [round])
-  const puzzleLevels = useMemo(
-    // Cuatro niveles distintos, del más fácil al más difícil
-    () => (round?.game === PUZZLE ? mix(LEVELS.map((_, i) => i).slice(2), seeded(round.seed)).slice(0, 4).sort((a, b) => a - b) : []),
-    [round],
-  )
 
   const myName = name ?? profile?.display_name.slice(0, NAME_MAX) ?? ''
 
@@ -152,6 +105,8 @@ export default function RoomPage() {
   function join(e: FormEvent) {
     e.preventDefault()
     if (isRoomCode(typed)) enter(typed)
+    // 5 letras: es el reto de todo un salón
+    else if (isSalonCode(typed)) navigate(`/salon?sala=${typed}`)
   }
 
   function exit() {
@@ -264,11 +219,12 @@ export default function RoomPage() {
             <form className="join-code" onSubmit={join}>
               <label htmlFor="sala">{invited ? 'Código de la sala' : '¿Ya tienes un código? Entra a la sala'}</label>
               <div className="join-code__row">
-                <input id="sala" value={typed} maxLength={4} placeholder="Ej. PUMA" autoComplete="off" autoCapitalize="characters" onChange={(e) => setTyped(e.target.value.toUpperCase().replace(/[^A-Z]/g, ''))} />
-                <button className="btn btn--small" type="submit" disabled={!isRoomCode(typed) || !myName.trim()}>Entrar</button>
+                <input id="sala" value={typed} maxLength={5} placeholder="Ej. PUMA" autoComplete="off" autoCapitalize="characters" onChange={(e) => setTyped(e.target.value.toUpperCase().replace(/[^A-Z]/g, ''))} />
+                <button className="btn btn--small" type="submit" disabled={(!isRoomCode(typed) && !isSalonCode(typed)) || !myName.trim()}>Entrar</button>
               </div>
             </form>
             {invited && <button className="link-btn center" onClick={() => { setParams({}, { replace: true }); setTyped('') }}>Prefiero crear mi propia sala</button>}
+            {!invited && <Link to="/salon/docente" className="ranking-link">🏫 Soy docente: reto para todo el salón</Link>}
           </>
         )}
       </section>
@@ -281,22 +237,7 @@ export default function RoomPage() {
     const rivalName = round.players.find((p) => p.id !== me)?.name ?? 'Rival'
 
     let body
-    if (round.game === RACE) {
-      body = (
-        <RaceTrack
-          key={round.id}
-          topic={isTopic(round.topic) ? round.topic : 'tablas'}
-          group={{
-            seed: round.seed,
-            name: meIn?.name ?? 'Tú',
-            color: meIn?.color ?? PLAYER_COLORS[0],
-            rivals: () => [...rivals.current.values()],
-            onState: ({ prog, speed, lane, score, done }) => report({ prog, score, done, total: GROUP_GATES }, { speed, lane }),
-          }}
-          onOver={(race, ms) => finish(race.correct, race.gates, race.correct * 3 + 15, ms)}
-        />
-      )
-    } else if (!started) {
+    if (round.game !== RACE && !started) {
       body = <Countdown key={round.id} onGo={() => { goAt.current = performance.now(); setStarted(true) }} />
     } else if (round.game === DUEL) {
       body = (
@@ -327,11 +268,23 @@ export default function RoomPage() {
         </>
       )
     } else {
-      const progress = (score: number, done: number, total: number) => report({ score, done, total })
-      if (round.game === MAKE24) body = <Make24Game round={numbers24} hints={false} onProgress={progress} onFinish={finish} />
-      else if (round.game === PUZZLE) body = <UnknownChallenge levels={puzzleLevels} onProgress={progress} onFinish={finish} />
-      else if (playingGame) body = <TemplateGame game={playingGame} onProgress={progress} onFinish={(score, total, xp) => finish(score, total, xp)} />
-      else body = <p className="muted center">{playingGame === null ? 'Ese juego ya no está disponible.' : 'Cargando juego…'}</p>
+      body = (
+        <ChallengeGame
+          key={round.id}
+          game={round.game}
+          topic={round.topic}
+          seed={round.seed}
+          race={{
+            name: meIn?.name ?? 'Tú',
+            color: meIn?.color ?? PLAYER_COLORS[0],
+            rivals: () => [...rivals.current.values()],
+            onState: ({ prog, speed, lane, score, done }) => report({ prog, score, done, total: GROUP_GATES }, { speed, lane }),
+          }}
+          onRaceOver={(race, ms) => finish(race.correct, race.gates, race.correct * 3 + 15, ms)}
+          onProgress={(score, done, total) => report({ score, done, total })}
+          onFinish={(score, total, xp) => finish(score, total, xp)}
+        />
+      )
     }
 
     return (
@@ -431,25 +384,8 @@ export default function RoomPage() {
 
       {isHost ? (
         <div className="card">
-          <label className="field">
-            ¿Qué van a jugar?
-            <select value={game} onChange={(e) => setGame(e.target.value)}>
-              <optgroup label="Estrategia y acción">
-                {strategyGames.map((g) => <option key={g.id} value={g.id}>{g.icon} {g.title}{g.id === DUEL ? ' (de a dos)' : ''}</option>)}
-              </optgroup>
-              {teacherGames.length > 0 && (
-                <optgroup label="Creados por docentes">{teacherGames.map((g) => <option key={g.id} value={g.id}>{g.icon} {g.title}</option>)}</optgroup>
-              )}
-              <optgroup label="Actividades de práctica">{games.map((g) => <option key={g.id} value={g.id}>{g.icon} {g.title}</option>)}</optgroup>
-            </select>
-          </label>
-          {game === RACE && (
-            <div className="filters">
-              {(Object.keys(topicLabel) as Topic[]).map((t) => (
-                <button key={t} className={`filter ${topic === t ? 'filter--active' : ''}`} onClick={() => setTopic(t)}>{topicLabel[t]}</button>
-              ))}
-            </div>
-          )}
+          <GameSelect value={game} onChange={setGame} teacherGames={teacherGames} />
+          {game === RACE && <TopicFilter value={topic} onChange={setTopic} />}
           <button className="btn btn--green" disabled={count < 2 || duelProblem} onClick={start}>
             {count < 2 ? 'Esperando a que entre alguien…' : duelProblem ? 'Este juego es solo para dos' : `¡Empezar el reto! (${count} jugadores)`}
           </button>

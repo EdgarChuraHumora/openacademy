@@ -19,6 +19,7 @@ import {
   type Classroom,
   type ReportCell,
 } from '../lib/classrooms'
+import { downloadCsv } from '../lib/csv'
 import { supabase } from '../lib/supabase'
 import { fetchMyGames, type DbGame } from '../lib/userGames'
 import { TeacherGate, useIsTeacher } from './TeacherPage'
@@ -32,9 +33,7 @@ interface Option {
 
 const date = (iso: string) => new Date(iso).toLocaleDateString('es-PE')
 
-// Descarga los resultados como CSV (se abre en Excel o Google Sheets)
-function downloadCsv(name: string, students: ClassStudent[], assigned: AssignedGame[], cell: (s: string, g: string) => ReportCell | undefined) {
-  const quote = (v: string | number) => `"${String(v).replace(/"/g, '""')}"`
+function resultRows(students: ClassStudent[], assigned: AssignedGame[], cell: (s: string, g: string) => ReportCell | undefined) {
   const head = ['Alumno', 'Grado', 'XP semana', ...assigned.map((g) => `${g.title} (%)`)]
   const lines = students.map((s) => [
     s.display_name,
@@ -46,13 +45,7 @@ function downloadCsv(name: string, students: ClassStudent[], assigned: AssignedG
       return c.on_time === false ? `${c.best_pct} (tarde)` : c.best_pct
     }),
   ])
-  // El BOM (﻿) hace que Excel lea bien las tildes
-  const csv = '﻿' + [head, ...lines].map((l) => l.map(quote).join(';')).join('\n')
-  const link = document.createElement('a')
-  link.href = URL.createObjectURL(new Blob([csv], { type: 'text/csv;charset=utf-8' }))
-  link.download = `resultados-${name.replace(/[^\w-]+/g, '-')}.csv`
-  link.click()
-  URL.revokeObjectURL(link.href)
+  return [head, ...lines]
 }
 
 // /docente/aulas/:id: código del aula, juegos asignados y resultados por alumno
@@ -310,7 +303,7 @@ export default function TeacherClassroomPage() {
               </tbody>
             </table>
           </div>
-          <button className="btn btn--ghost" onClick={() => downloadCsv(room.name, students, assigned, cell)}>
+          <button className="btn btn--ghost" onClick={() => downloadCsv(room.name, resultRows(students, assigned, cell))}>
             ⬇️ Descargar resultados (Excel)
           </button>
         </>

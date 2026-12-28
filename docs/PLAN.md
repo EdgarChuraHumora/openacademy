@@ -58,7 +58,8 @@ Marca cada casilla al terminarla y haz commit de este archivo para que el progre
 - [x] Ruleta de ejercicios: 2 juegos de prueba en `features/games/roulette/demoRoulettes.ts`
 - [x] Sonido en todos los juegos y la Aventura: efectos, fanfarria con confeti y música propia generada con código (`lib/sound.ts`: huayno-rock en la carrera, metal suave en los combates y un fondo tranquilo en los juegos de pensar), con botones 🎵 y 🔊 en el encabezado
 - [x] Retos en grupo (`/reto`): sala con código de 4 letras, de 2 a 8 jugadores, para cualquier juego (también los de docentes); carrera con rivales en la pista y duelo de Cuatro en línea por turnos. Usa Supabase Realtime (`lib/room.ts`), sin tablas
-- [ ] Que el docente abra un reto para toda un aula (más de 8 jugadores) y vea el podio en la pantalla del salón
+- [x] Reto para todo el salón (`/salon/docente` para proyectar, `/salon` para los alumnos): código de 5 letras y QR, hasta 45 alumnos sin cuenta, tiempo límite, avance del salón en vivo, podio y resultados en Excel
+- [ ] Guardar los resultados de un reto del salón en el aula del docente (hoy solo se descargan)
 - [x] Ranking semanal (XP de todos los juegos) y por juego (`/ranking`, función `leaderboard` en Supabase)
 - [x] Ranking por aula (semanal, `classroom_leaderboard`)
 - [x] Juegos de estrategia y acción (la matemática decide la jugada; ideas en `IDEAS_MATERIALES.md`, sección 2)

@@ -103,6 +103,14 @@ export default function TeacherPage() {
         </div>
       </Link>
 
+      <Link to="/salon/docente" className="challenge-card">
+        <span aria-hidden="true">🏫</span>
+        <div>
+          <strong>Reto para todo el salón</strong>
+          <p>Proyecta el código, juegan todos desde su celular y sale el podio.</p>
+        </div>
+      </Link>
+
       <h2 className="section-title">Crear un juego</h2>
       <div className="create-grid">
         <Link to="/docente/nuevo?tipo=quiz" className="create-card">

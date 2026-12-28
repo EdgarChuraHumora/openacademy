@@ -3,14 +3,15 @@ type Mood = 'happy' | 'sad' | 'celebrate'
 interface MascotProps {
   size?: number
   mood?: Mood
+  color?: string // en los retos, cada jugador tiene su Opi de otro color
 }
 
 // Opi, la mascota de OpenAcademy (provisional)
-export default function Mascot({ size = 120, mood = 'happy' }: MascotProps) {
+export default function Mascot({ size = 120, mood = 'happy', color }: MascotProps) {
   return (
     <svg width={size} height={size} viewBox="0 0 120 120" role="img" aria-label="Opi, la mascota">
-      <circle cx="60" cy="70" r="42" fill="#6C4CF5" />
-      <ellipse cx="60" cy="88" rx="26" ry="18" fill="#8E75FF" />
+      <circle cx="60" cy="70" r="42" fill={color ?? '#6C4CF5'} />
+      <ellipse cx="60" cy="88" rx="26" ry="18" fill={color ? 'rgba(255, 255, 255, 0.3)' : '#8E75FF'} />
       <ellipse cx="33" cy="80" rx="6" ry="4" fill="#FF8FB1" opacity="0.8" />
       <ellipse cx="87" cy="80" rx="6" ry="4" fill="#FF8FB1" opacity="0.8" />
 

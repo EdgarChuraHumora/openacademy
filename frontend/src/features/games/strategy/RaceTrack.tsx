@@ -251,18 +251,19 @@ function draw(ctx: CanvasRenderingContext2D, w: number, h: number, s: Scene) {
 interface RaceTrackProps {
   topic: Topic
   group?: GroupRace // si falta, corre solo
+  countdown?: boolean
   onOver: (race: Race, ms: number) => void
 }
 
 const hudOf = (r: Race) => ({ text: r.question.text, lives: r.lives, stars: r.stars, gates: r.gates, event: r.event })
 
-export default function RaceTrack({ topic, group, onOver }: RaceTrackProps) {
+export default function RaceTrack({ topic, group, countdown = true, onOver }: RaceTrackProps) {
   const canvas = useRef<HTMLCanvasElement>(null)
   const [race] = useState(() => newRace(topic, group?.seed))
   const [hud, setHud] = useState(() => hudOf(race))
   const [places, setPlaces] = useState<{ id: string; name: string; color: string; prog: number }[]>([])
   const [paused, setPaused] = useState(false)
-  const [count, setCount] = useState(3) // cuenta regresiva
+  const [count, setCount] = useState(countdown ? 3 : 0) // cuenta regresiva
   const latest = useRef({ onOver, group })
   latest.current = { onOver, group }
   const startedAt = useRef(0)
@@ -438,7 +439,7 @@ export default function RaceTrack({ topic, group, onOver }: RaceTrackProps) {
     <section className="stack narrow race">
       {isGroup ? (
         <div className="race__places">
-          <strong className="race__place">{place || 1}.º</strong>
+          {places.length > 1 && <strong className="race__place">{place || 1}.º</strong>}
           <div className="race__line" aria-label={`Vas en el puesto ${place || 1} de ${places.length || 1}`}>
             {[...places].reverse().map((p) => (
               <span key={p.id} className={p.id === 'yo' ? 'race__dot race__dot--me' : 'race__dot'} style={{ left: `${Math.min(100, (p.prog / race.goal) * 100)}%`, background: p.color }} title={p.name}>

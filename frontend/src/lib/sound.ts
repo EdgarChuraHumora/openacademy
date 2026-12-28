@@ -19,17 +19,31 @@ function loadPrefs(): Prefs {
   }
 }
 
-let prefs = loadPrefs()
+let saved = loadPrefs()
+let prefs = saved // lo que vale en este momento
+let quiet = false
 const listeners = new Set<() => void>()
 
 export function setPrefs(change: Partial<Prefs>) {
   prefs = { ...prefs, ...change }
-  try {
-    localStorage.setItem(KEY, JSON.stringify(prefs))
-  } catch {
-    // sin almacenamiento: la preferencia dura solo esta visita
+  if (!quiet) {
+    saved = prefs
+    try {
+      localStorage.setItem(KEY, JSON.stringify(saved))
+    } catch {
+      // sin almacenamiento: la preferencia dura solo esta visita
+    }
   }
   unlock()
+  updateMusic()
+  listeners.forEach((l) => l())
+}
+
+// En un reto del salón los celulares empiezan en silencio (suena la pantalla del docente).
+// No cambia lo que el alumno tenía guardado; si quiere, lo enciende con los botones
+export function setQuiet(on: boolean) {
+  quiet = on
+  prefs = on ? { effects: false, music: false } : saved
   updateMusic()
   listeners.forEach((l) => l())
 }

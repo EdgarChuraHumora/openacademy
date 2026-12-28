@@ -36,7 +36,7 @@ export const emptyStanding: Standing = { score: 0, done: 0, total: 0, fin: false
 
 // Orden de llegada: la carrera la gana el más rápido; los demás juegos, quien acierta más
 // (y si empatan, el que terminó antes)
-export function rank(round: Round, standings: Record<string, Standing>) {
+export function rank(round: Pick<Round, 'game' | 'players'>, standings: Record<string, Standing>) {
   return round.players
     .map((player) => ({ player, s: standings[player.id] ?? emptyStanding }))
     .sort((a, b) => {
@@ -56,3 +56,6 @@ export function formatMs(ms: number) {
   const s = ms / 1000
   return s < 60 ? `${s.toFixed(1).replace('.', ',')} s` : `${Math.floor(s / 60)} min ${Math.floor(s % 60)} s`
 }
+
+// Colores para un salón completo: siempre distintos entre alumnos cercanos
+export const studentColor = (i: number) => `hsl(${Math.round((255 + i * 137.5) % 360)} 68% ${[50, 42, 58][i % 3]}%)`

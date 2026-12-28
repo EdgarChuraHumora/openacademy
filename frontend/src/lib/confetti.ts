@@ -9,7 +9,8 @@ export function confetti() {
   canvas.className = 'confetti'
   canvas.width = window.innerWidth
   canvas.height = window.innerHeight
-  document.body.appendChild(canvas)
+  // Con la pantalla completa (al proyectar) solo se ve lo que está dentro de ella
+  ;(document.fullscreenElement ?? document.body).appendChild(canvas)
   const c = canvas.getContext('2d')
   if (!c) return canvas.remove()
   const w = canvas.width

@@ -17,7 +17,7 @@ Plataforma web de matemáticas, **para computadora y celular** (diseño responsi
 
 | Módulo | Inspiración | Público | Estado |
 |---|---|---|---|
-| **Juegos** | Educaplay, Wordwall | Primaria y secundaria | Jugar solo o retar a compañeros (salas de 2 a 8); 4 juegos de estrategia y acción, y 7 plantillas con datos de prueba (quiz, emparejar, ordenar, V o F, clasificar, dominó, ruleta) |
+| **Juegos** | Educaplay, Wordwall | Primaria y secundaria | Jugar solo, retar a compañeros (salas de 2 a 8) o reto de todo el salón (hasta 45, para proyectar); 4 juegos de estrategia y acción, y 7 plantillas con datos de prueba (quiz, emparejar, ordenar, V o F, clasificar, dominó, ruleta) |
 | **Academia** | Academias pre-u (tipo "Cachimbo") | Secundaria (principal) y pre-universitario | Álgebra: unidades 1 a 3 (12 clases + 3 repasos); videos pendientes |
 | **Aventura** | Hero Wars (single player) | Primaria y secundaria | 4 héroes, mapa de 9 etapas, combate por turnos con ejercicios al azar, monedas y tienda de mejoras (React; avance en la cuenta, o en el navegador sin sesión) |
 
@@ -73,6 +73,7 @@ frontend/
     features/games/strategy/RaceTrack.tsx (pista de la carrera, solo o en grupo), ProductDuel.tsx (Cuatro en línea a distancia)
     features/games/TemplateGame.tsx  abre un juego de plantilla según su tipo (lo usan GamePage y RoomPage)
     features/rooms/round.ts  ronda de un reto: colores, avance de cada jugador y orden de llegada
+    features/rooms/ChallengeGame.tsx  la parte que juega cada uno en un reto (salas y salón), GameSelect; Countdown.tsx
     features/academy/      types.ts, courses.ts (Curso → Unidad → Clase, contenido de prueba), algebraUnit2.ts, algebraUnit3.ts
     features/teacher/      editorShared.tsx (partes comunes) y un editor por plantilla (Quiz, Match, TrueFalse, Order, Classify, Domino, Roulette)
     features/lab/          balance/ (balanza de ecuaciones), fractions/ (tiras), geoboard/ (geoplano)
@@ -85,10 +86,12 @@ frontend/
     lib/sound.ts           efectos (play), música (useMusic) y preferencias de sonido, todo con Web Audio, sin archivos
     lib/confetti.ts        confetti() y celebrate(bien): final de cada juego
     lib/room.ts            useRoom: salas de retos con Supabase Realtime (validar siempre lo que llega con num y str)
+    lib/salon.ts           reto del salón: el alumno escribe solo al docente (httpSend) y el docente avisa a todos
+    lib/csv.ts             descargar tablas para Excel
     lib/classrooms.ts      aulas: tipos y consultas (tablas classrooms, classroom_members, classroom_games)
     pages/                 HomePage, GamesPage, QuizPage, AcademyPage, ProfilePage, LoginPage,
                            LabPage, BalancePage, FractionStripsPage, GeoboardPage,
-                           GamePage (portada: jugar solo o retar), RoomPage (/reto: sala de retos), MatchPage, OrderPage, TrueFalsePage, ClassifyPage, DominoPage, RoulettePage,
+                           GamePage (portada: jugar solo o retar), RoomPage (/reto: sala de retos), SalonTeacherPage (/salon/docente: pantalla para proyectar) y SalonPage (/salon: celular del alumno), MatchPage, OrderPage, TrueFalsePage, ClassifyPage, DominoPage, RoulettePage,
                            CoursePage, LessonPage, AcademyPracticePage (Academia), RankingPage,
                            TeacherPage (panel docente) y GameEditorPage (elige el editor según el tipo), AdminPage (roles),
                            TeacherClassroomsPage y TeacherClassroomPage (aulas del docente), MyClassroomsPage y ClassroomPage (aulas del alumno),

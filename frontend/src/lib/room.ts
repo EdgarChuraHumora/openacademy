@@ -12,7 +12,7 @@ const LETTERS = 'ABCDEFGHJKLMNPQRSTUVWXYZ' // sin I ni O, que se confunden con 1
 const CODE = /^[A-HJ-NP-Z]{4}$/
 
 export const isRoomCode = (text: string) => CODE.test(text)
-const newCode = () => Array.from({ length: 4 }, () => LETTERS[Math.floor(Math.random() * LETTERS.length)]).join('')
+export const newCode = (length = 4) => Array.from({ length }, () => LETTERS[Math.floor(Math.random() * LETTERS.length)]).join('')
 
 export interface Player {
   id: string

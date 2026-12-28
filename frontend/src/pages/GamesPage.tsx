@@ -4,6 +4,7 @@ import { gameSummary, games } from '../features/games/catalog'
 import { useAuth } from '../lib/auth'
 import { strategyGames } from '../features/games/strategy/list'
 import { isRoomCode } from '../lib/room'
+import { isSalonCode } from '../lib/salon'
 import { usePublishedGames, type UserGame } from '../lib/userGames'
 
 const filters = [
@@ -40,8 +41,9 @@ export default function GamesPage() {
   function join(e: FormEvent) {
     e.preventDefault()
     const clean = code.trim().toUpperCase()
-    // 4 letras es una sala de retos; 6, un juego creado por un docente
+    // 4 letras es una sala de retos; 5, un reto del salón; 6, un juego creado por un docente
     if (isRoomCode(clean)) navigate(`/reto?sala=${clean}`)
+    else if (isSalonCode(clean)) navigate(`/salon?sala=${clean}`)
     else if (clean) navigate(`/juegos/${clean}`)
   }
 
